@@ -1,7 +1,27 @@
 {
   "version": 1,
-  "updated": "2026-11-16",
+  "updated": "2026-12-14",
   "articles": [
+    {
+      "url": "/journal/new-era-of-discovering-forms/",
+      "title": "Computing is entering a new era of discovering forms",
+      "date": "2026-12-14",
+      "summary": "Rob argues that AI has reopened an archive of abandoned device ideas, from headsets and smart glasses to kitchen screens, and that as computing power detaches from physical shape, form may start to follow context.",
+      "keyClaims": [
+        "Rob drew illustrations for custom Pokéns in 2008 and later worked at MOO on NFC business cards, launched as Business Cards+ in October 2015 and stopped in 2020.",
+        "He sees AI reviving old futures: Virtual Boy (1995) to Oculus (2012) to Vision Pro (2023), and Google Glass (2013) to today's AI glasses, which face the same privacy questions.",
+        "Some ideas failed for human reasons, not technical ones; a smarter face-worn camera does not make the person opposite any more comfortable.",
+        "A device's form no longer signals its capability, because a small device is a window onto cloud computing; Humane's AI Pin lost most of its abilities when its services shut down in February 2025.",
+        "Rob suggests form may follow context, comparing a shared kitchen device with an always-listening pendant, and doubts there will be one main new computing form."
+      ],
+      "tags": [
+        "ai hardware",
+        "industrial design",
+        "interaction design",
+        "computing history",
+        "form factors"
+      ]
+    },
     {
       "url": "/journal/agent-behaviour-in-the-design-system/",
       "title": "Bringing agent behaviour into the design system",

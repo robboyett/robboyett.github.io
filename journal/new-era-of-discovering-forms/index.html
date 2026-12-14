@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Computing is entering a new era of discovering forms | Rob Boyett</title>
+    <meta name="author" content="Rob Boyett">
+    <meta name="description" content="AI has reopened an archive of futures we once left behind: headsets, smart glasses, pins and kitchen screens. What that says about the shape of computers, and why form may start to follow context.">
+    <link rel="preload" href="https://rsms.me/inter/inter.css" as="style">
+    <link href="https://rsms.me/inter/inter.css" rel="stylesheet">
+
+    <!-- Copy as Markdown button -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/turndown/7.1.3/turndown.min.js"></script>
+    <script src="../../components/copy-as-markdown-button.js?v=2" type="module"></script>
+
+    <!-- RSS Feed -->
+    <link rel="stylesheet" href="/journal/journal.css">
+    <link rel="alternate" type="application/rss+xml" title="Rob Boyett's Journal" href="/feed.xml">
+
+    <style>
+        /* Figures break out of the 680px text column to give the photographs room. */
+        .article-content figure {
+            margin: 48px 0;
+            width: min(980px, calc(100vw - 124px));
+        }
+
+        .article-content figure img {
+            display: block;
+            width: 100%;
+            height: auto;
+            margin: 0;
+            border-radius: 8px;
+            background: var(--journal-tile);
+            outline: 1px solid rgba(0, 0, 0, 0.08);
+            outline-offset: -1px;
+        }
+
+        .article-content figcaption {
+            font-size: 13px;
+            line-height: 1.5;
+            color: var(--journal-muted);
+            margin-top: 12px;
+            max-width: var(--journal-column-width);
+        }
+
+        /* A lineage: the same idea, coming back. */
+        .lineage {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .lineage.pair {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .lineage .device img {
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+        }
+
+        .lineage.pair .device img {
+            aspect-ratio: 9 / 5;
+        }
+
+        .lineage.pair.square .device img {
+            aspect-ratio: 1 / 1;
+        }
+
+        .device-label {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            margin-top: 12px;
+            font-size: 15px;
+            line-height: 1.3;
+            color: var(--journal-text);
+        }
+
+        .device-label .year {
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        .device-label .name {
+            color: var(--journal-subtitle);
+        }
+
+        /* Image credits */
+        .credits {
+            margin-top: 64px;
+            font-size: 13px;
+            line-height: 1.6;
+            color: var(--journal-muted);
+        }
+
+        .credits h2 {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0;
+            margin: 0 0 8px;
+            color: var(--journal-text);
+        }
+
+        .credits p {
+            margin-bottom: 0;
+        }
+
+        .credits a {
+            color: inherit;
+        }
+
+        @media (max-width: 768px) {
+            .article-content figure {
+                width: 100%;
+                margin: 36px 0;
+            }
+
+            .lineage {
+                gap: 10px;
+            }
+
+            .device-label {
+                flex-direction: column;
+                gap: 0;
+                font-size: 13px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .lineage.pair {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+        }
+    </style>
+
+<!-- Navigation Component -->
+    <script src="/components/site-nav.js?v=2"></script>
+</head>
+<body>
+    <div class="page">
+        <!-- Navigation -->
+        <site-nav></site-nav>
+
+        <!-- Article -->
+        <article class="article">
+            <header class="article-header">
+                <time class="article-date" datetime="2026-12-14">December 14, 2026</time>
+                <h1 class="article-title">Computing is entering a new era of discovering forms</h1>
+                <p class="article-subtitle">It feels like we’re welcoming back futures we once thought were gone.</p>
+                <copy-as-markdown-button style="margin-top: 12px;" selector="article" label="Copy as Markdown"></copy-as-markdown-button>
+            </header>
+
+            <div class="article-content">
+                <p>The other day, Shay and I were walking around Montpellier and started talking about all the ways people have tried to replace the business card. I realised I’ve actually been involved in a few of these efforts myself.</p>
+
+                <p>In 2008, I made some illustrations for custom Pokéns, which were small character-shaped USBs that let you swap contact details by touching them together. A few years after that, I joined a small team at MOO to explore adding NFC chips to paper business cards. MOO launched Business Cards+ in October 2015, but stopped making them in 2020.</p>
+
+                <!-- PLACEHOLDER: swap this stock photograph for Rob's own photograph of his original Pokéns,
+                     then update the alt text and caption and remove the Poken line from the image credits. -->
+                <figure>
+                    <img src="assets/poken.jpg" width="1600" height="1200" alt="Two Pokéns side by side: a black and white panda and a plain white one, each a small rounded figure with a four-fingered hand.">
+                    <figcaption>Pokéns, 2009. You touched the two hands together to swap contact details.</figcaption>
+                </figure>
+
+                <p>Even at the time, it was obvious that MOO’s idea faced some big challenges. The technology was expensive, tricky to get working well, and there wasn’t a clear market. Still, I was excited to try it out.</p>
+
+                <p>I’m still just as optimistic about technology as I’ve always been. The main difference now is that I can spot patterns, which comes with experience. After seeing so many technologies appear and disappear, I feel like I’ve lived through their history.</p>
+
+                <h2 id="revisiting-abandoned-futures">Revisiting abandoned futures</h2>
+
+                <p>Artificial intelligence has opened up a whole archive of futures we once left behind. With more computing power, we’re revisiting old ideas to see if they finally fit into our lives. Sometimes, the best ideas from the past come back, often bringing a short burst of excitement before fading away again until the next wave of interest.</p>
+
+                <p>In 1995, Nintendo released the Virtual Boy. In 2012, Oculus reignited enthusiasm for virtual reality. In 2023, Apple introduced the Vision Pro, repositioning much of the ambition behind immersive computing as spatial computing.</p>
+
+                <figure>
+                    <div class="lineage">
+                        <div class="device">
+                            <img src="assets/virtual-boy.jpg" width="900" height="900" loading="lazy" alt="A red and black Nintendo Virtual Boy headset on its two-legged stand, with its controller attached by a cable.">
+                            <div class="device-label"><span class="year">1995</span><span class="name">Nintendo Virtual Boy</span></div>
+                        </div>
+                        <div class="device">
+                            <img src="assets/oculus-rift-dk1.jpg" width="900" height="900" loading="lazy" alt="A black Oculus Rift headset with a fabric strap, marked Development Kit on the front.">
+                            <div class="device-label"><span class="year">2012</span><span class="name">Oculus Rift development kit</span></div>
+                        </div>
+                        <div class="device">
+                            <img src="assets/apple-vision-pro.jpg" width="900" height="900" loading="lazy" alt="An Apple Vision Pro headset resting on a wooden table, its curved glass front facing the camera.">
+                            <div class="device-label"><span class="year">2023</span><span class="name">Apple Vision Pro</span></div>
+                        </div>
+                    </div>
+                    <figcaption>Three runs at the same idea, seventeen and eleven years apart.</figcaption>
+                </figure>
+
+                <p>Google Glass came out in 2013 and sparked a lot of talk about privacy and whether people would accept it. Now, over ten years later, new AI glasses are here and facing many of the same questions.</p>
+
+                <figure>
+                    <div class="lineage pair">
+                        <div class="device">
+                            <img src="assets/google-glass.jpg" width="1260" height="700" loading="lazy" alt="Google Glass fitted to a black prescription frame, with the small prism display over the right lens.">
+                            <div class="device-label"><span class="year">2013</span><span class="name">Google Glass</span></div>
+                        </div>
+                        <div class="device">
+                            <img src="assets/ray-ban-meta.jpg" width="1260" height="700" loading="lazy" alt="Black Ray-Ban Meta smart glasses, which look like ordinary sunglasses, in front of their brown leather charging case.">
+                            <div class="device-label"><span class="year">2023</span><span class="name">Ray-Ban Meta</span></div>
+                        </div>
+                    </div>
+                    <figcaption>The camera has become much harder to spot. The question it raises hasn’t changed.</figcaption>
+                </figure>
+
+                <p>Wearable computers, lifelogging gadgets, robot companions, and smart home devices are all being rediscovered in similar ways.</p>
+
+                <p>A lot of this work assumes these ideas were just waiting for technology to catch up. Sometimes that’s true. For example, AT&amp;T showed off the Picturephone at the 1964 World’s Fair, which predicted the kind of video calls we now make with FaceTime, and Zoom.</p>
+
+                <figure>
+                    <img src="assets/picturephone.jpg" width="1600" height="1200" loading="lazy" alt="An AT&amp;T Picturephone in a museum case: an oval unit with a small screen and camera on a stand, beside a push-button telephone control unit.">
+                    <figcaption>The Picturephone Mod I, the model AT&amp;T demonstrated in 1964, at the Connections Museum in Seattle.</figcaption>
+                </figure>
+
+                <p>But some technologies didn’t work out for reasons that had more to do with people than with tech. Making them smarter doesn’t always solve those problems.</p>
+
+                <p>A camera worn on someone’s face can now do amazing things, but its intelligence doesn’t really make the person across from you feel any less uncomfortable.</p>
+
+                <h2 id="a-new-age-of-form-discovery">A new age of form discovery</h2>
+
+                <p>Maybe we’re in a time of exploration similar to the years before smartphones came along.</p>
+
+                <p>In the 1990s and early 2000s, all kinds of personal computing devices appeared—like the Apple Newton in 1993, the PalmPilot in 1997, BlackBerrys, communicators, and tiny laptops. Mobile computing was possible, but no single device shape had taken over yet.</p>
+
+                <p>The arrival of the iPhone in 2007 brought many of those ideas together.</p>
+
+                <figure>
+                    <div class="lineage">
+                        <div class="device">
+                            <img src="assets/apple-newton.jpg" width="900" height="900" loading="lazy" alt="An Apple Newton MessagePad: a tall black handheld with a green-grey screen, a stylus in its side and the rainbow Apple logo.">
+                            <div class="device-label"><span class="year">1993</span><span class="name">Apple Newton MessagePad</span></div>
+                        </div>
+                        <div class="device">
+                            <img src="assets/palmpilot.jpg" width="900" height="900" loading="lazy" alt="A grey PalmPilot Professional showing a grid of application icons, with the handwriting area and four buttons below the screen.">
+                            <div class="device-label"><span class="year">1997</span><span class="name">PalmPilot Professional</span></div>
+                        </div>
+                        <div class="device">
+                            <img src="assets/iphone.jpg" width="900" height="900" loading="lazy" alt="A first-generation iPhone lying on a white surface, screen off, with a single home button.">
+                            <div class="device-label"><span class="year">2007</span><span class="name">iPhone</span></div>
+                        </div>
+                    </div>
+                    <figcaption>Fourteen years of looking for the shape of a pocket computer.</figcaption>
+                </figure>
+
+                <p>Now, conversational and agent-like AI have also changed how we interact with computers. Computers can listen, watch, understand, and even start tasks on their own. More and more, we can let them handle work instead of doing everything ourselves.</p>
+
+                <p>This should be a really exciting time for people working in industrial and interaction design.</p>
+
+                <p>What stands out to me is how familiar most of these experiments seem. Even with new technology, it’s hard to find a completely new kind of computer shape created by AI.</p>
+
+                <p>We’re putting intelligence into glasses, pins, speakers, screens, and robots. In many ways, the way we interact with computers is changing faster than our ideas about what computers should look like.</p>
+
+                <h2 id="form-no-longer-suggests-capability">Form no longer suggests capability</h2>
+
+                <p>Something deeper is shifting underneath all these experiments.</p>
+
+                <p>In the past, the look of a computing device gave us hints about what it could do. Calculators, personal computers, and mainframes all looked different, and their design told us something about their abilities.</p>
+
+                <p>Cloud computing started to weaken this link, and now agent-like AI is speeding up the change even more.</p>
+
+                <p>A small device on my desk, with only a microphone, a speaker, and some basic hardware, can now access powerful computing resources. I can ask it to write software, do research, or even run a virtual computer in the cloud.</p>
+
+                <p>The physical device is now just a window into a much larger world of computing.</p>
+
+                <p>This raises some tough questions for designers. How do we show what a device can do when most of its abilities are hidden, always changing, and might be shared with other devices?</p>
+
+                <p>It also makes us consider the difference between owning computing power and simply having access to it.</p>
+
+                <p>Humane’s AI Pin showed this clearly in February 2025, when the company turned off the cloud services that made it work. The device was still there, but most of what it could do was gone.</p>
+
+                <p>While people are excited about powerful cloud-based intelligence, there’s also more interest in local computing, privacy, and being independent from outside services. I think many of the most interesting devices will end up working both ways.</p>
+
+                <h2 id="perhaps-form-follows-context">Perhaps form follows context</h2>
+
+                <p>Just last month, Apple launched HomeView, a home device with a seven-inch screen, a speaker, and conversational AI.</p>
+
+                <p>This idea actually goes back a long way. In October 2000, 3Com released Audrey, a touchscreen internet device for shared spaces at home, but it was discontinued in less than eight months. Amazon released the Echo in 2014 and the Echo Show in 2017.</p>
+
+                <figure>
+                    <img src="assets/3com-audrey.jpg" width="1280" height="849" loading="lazy" alt="A white 3Com Audrey, a small screen with a separate keyboard, tucked into the corner of a kitchen worktop beside a pot of utensils and a rack of knives.">
+                    <figcaption>A 3Com Audrey, first sold in 2000, still at work on a kitchen worktop in 2007.</figcaption>
+                </figure>
+
+                <figure>
+                    <div class="lineage pair square">
+                        <div class="device">
+                            <img src="assets/amazon-echo.jpg" width="900" height="900" loading="lazy" alt="The top half of a first-generation Amazon Echo, a matt black cylinder with a perforated speaker grille.">
+                            <div class="device-label"><span class="year">2014</span><span class="name">Amazon Echo</span></div>
+                        </div>
+                        <div class="device">
+                            <img src="assets/amazon-echo-show.jpg" width="900" height="900" loading="lazy" alt="A white first-generation Amazon Echo Show, a square unit with a screen showing the time above a speaker grille.">
+                            <div class="device-label"><span class="year">2017</span><span class="name">Amazon Echo Show</span></div>
+                        </div>
+                    </div>
+                    <figcaption>The voice arrived first, and the screen came back three years later.</figcaption>
+                </figure>
+
+                <p>Out of all the device shapes being brought back, I find this one especially interesting.</p>
+
+                <p>The kitchen is already a place for all sorts of simple, shared activities. We listen to music, look up recipes, talk about plans, ask questions, and show photos. A shared device could join in without us having to change much about how we act.</p>
+
+                <p>Now think about an always-listening pendant. Both the kitchen device and the pendant might use the same intelligence, but they create very different relationships with it.</p>
+
+                <p>As computing power becomes less connected to physical shape, maybe we can design devices based on when and where we want to use intelligence, instead of just focusing on the technical details.</p>
+
+                <p>Maybe form will start to follow context.</p>
+
+                <h2 id="beyond-the-archive">Beyond the archive</h2>
+
+                <p>We might be wrong to think that all this experimenting will lead to one new main computing device.</p>
+
+                <p>Desktops, laptops, and smartphones have made us expect the next big device. But intelligence might end up spread across many familiar things, each offering a different way to use the same abilities.</p>
+
+                <p>The next stage of computing might not have just one main form.</p>
+
+                <p>I’m still very optimistic about this period of exploring new technology. There’s real value in revisiting old ideas, especially now that the technology has changed so much. Some of those ideas might finally work.</p>
+
+                <p>But it’s a bit ironic that, just as we have more freedom than ever to imagine what computers could look like, we’re returning to ideas we once left behind.</p>
+
+                <p>If we were inventing the computer for the first time today, knowing what it can do now, I wonder what we’d come up with.</p>
+
+                <section class="credits" aria-labelledby="image-credits">
+                    <h2 id="image-credits">Image credits</h2>
+                    <p>All photographs are from Wikimedia Commons, resized and in most cases cropped.
+                        <a href="https://commons.wikimedia.org/wiki/File:Poken.jpg">Poken</a>: Alexander Klink, <a href="https://creativecommons.org/licenses/by/3.0">CC BY 3.0</a>.
+                        <a href="https://commons.wikimedia.org/wiki/File:Virtual-Boy-wController.jpg">Virtual Boy</a>: Evan-Amos, public domain.
+                        <a href="https://commons.wikimedia.org/wiki/File:Oculus_Rift_-_Developer_Version_-_Front.jpg">Oculus Rift</a>: Sebastian Stabinger, <a href="https://creativecommons.org/licenses/by/3.0">CC BY 3.0</a>.
+                        <a href="https://commons.wikimedia.org/wiki/File:Apple_Vision_Pro_on_a_Table.jpg">Apple Vision Pro</a>: Horaciotorrendell, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>.
+                        <a href="https://commons.wikimedia.org/wiki/File:Google_Glass_with_frame.jpg">Google Glass</a>: Mikepanhu, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>.
+                        <a href="https://commons.wikimedia.org/wiki/File:Ray-Ban_Meta_Gen_1_smart_glasses_with_charging_case.jpg">Ray-Ban Meta</a>: CCadio, <a href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a>.
+                        <a href="https://commons.wikimedia.org/wiki/File:Picturephone_Mod_I_at_the_Connections_Museum_Seattle.jpg">Picturephone</a>: Intcreator, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>.
+                        <a href="https://commons.wikimedia.org/wiki/File:Apple_Newton_MessagePad_H1000_in_NMAH.jpg">Apple Newton</a>: National Museum of American History, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>.
+                        <a href="https://commons.wikimedia.org/wiki/File:PalmPilot_Professional.jpg">PalmPilot</a>: Letdorf, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>.
+                        <a href="https://commons.wikimedia.org/wiki/File:IPhone_First_Generation_8GB_(3680455198).jpg">iPhone</a>: Carl Berkeley, <a href="https://creativecommons.org/licenses/by-sa/2.0">CC BY-SA 2.0</a>.
+                        <a href="https://commons.wikimedia.org/wiki/File:3Com_Audrey.jpg">3Com Audrey</a>: Andrew Turner, <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a>.
+                        <a href="https://commons.wikimedia.org/wiki/File:Amazon_Echo_(30756309686).jpg">Amazon Echo</a>: Crosa, <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a>.
+                        <a href="https://commons.wikimedia.org/wiki/File:Amazon_Echo_Show_in_white.jpg">Amazon Echo Show</a>: Daylen, <a href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a>.</p>
+                </section>
+            </div>
+
+            <footer class="article-footer">
+                <p>Published by Rob Boyett. For more articles, visit the <a href="/">home page</a> or subscribe to the <a href="/feed.xml">RSS feed</a>.</p>
+            </footer>
+        </article>
+    </div>
+
+    <script src="/journal/journal.js"></script>
+
+    <!-- Analytics -->
+    <script async defer src="https://scripts.withcabin.com/hello.js"></script>
+</body>
+</html>

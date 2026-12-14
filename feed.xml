@@ -6,7 +6,15 @@
         <link>https://robboyett.com</link>
         <atom:link href="https://robboyett.com/feed.xml" rel="self" type="application/rss+xml"/>
         <language>en-gb</language>
-        <lastBuildDate>Sun, 15 Nov 2026 00:00:00 +0000</lastBuildDate>
+        <lastBuildDate>Mon, 14 Dec 2026 00:00:00 +0000</lastBuildDate>
+        
+        <item>
+            <title>Computing is entering a new era of discovering forms</title>
+            <link>https://robboyett.com/journal/new-era-of-discovering-forms/</link>
+            <guid>https://robboyett.com/journal/new-era-of-discovering-forms/</guid>
+            <pubDate>Mon, 14 Dec 2026 00:00:00 +0000</pubDate>
+            <description>It feels like we’re welcoming back futures we once thought were gone. AI has reopened an archive of abandoned devices, from headsets and smart glasses to kitchen screens, and form may be starting to follow context.</description>
+        </item>
         
         <item>
             <title>Bringing agent behaviour into the design system</title>
