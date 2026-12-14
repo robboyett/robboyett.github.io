@@ -43,6 +43,13 @@
             max-width: var(--journal-column-width);
         }
 
+        /* My own photographs: the Pokéns and their mailer, at matching heights. */
+        .mine {
+            display: grid;
+            grid-template-columns: 3fr 2fr;
+            gap: 16px;
+        }
+
         /* A lineage: the same idea, coming back. */
         .lineage {
             display: grid;
@@ -128,6 +135,10 @@
         }
 
         @media (max-width: 480px) {
+            .mine {
+                grid-template-columns: 1fr;
+            }
+
             .lineage.pair {
                 grid-template-columns: 1fr;
                 gap: 20px;
@@ -157,11 +168,12 @@
 
                 <p>In 2008, I made some illustrations for custom Pokéns, which were small character-shaped USBs that let you swap contact details by touching them together. A few years after that, I joined a small team at MOO to explore adding NFC chips to paper business cards. MOO launched Business Cards+ in October 2015, but stopped making them in 2020.</p>
 
-                <!-- PLACEHOLDER: swap this stock photograph for Rob's own photograph of his original Pokéns,
-                     then update the alt text and caption and remove the Poken line from the image credits. -->
                 <figure>
-                    <img src="assets/poken.jpg" width="1600" height="1200" alt="Two Pokéns side by side: a black and white panda and a plain white one, each a small rounded figure with a four-fingered hand.">
-                    <figcaption>Pokéns, 2009. You touched the two hands together to swap contact details.</figcaption>
+                    <div class="mine">
+                        <img src="assets/pokens-boxed.jpg" width="1600" height="1200" alt="Ten Pokéns in black window boxes, laid out in an open cardboard carton. Each has a different illustrated character, several in sunglasses or wrestling masks, beside the white four-fingered Poken hand.">
+                        <img src="assets/poken-envelope.jpg" width="1066" height="1200" alt="The cardboard mailer the Pokéns arrived in, printed with the Poken logo and a return address in Lausanne, Switzerland.">
+                    </div>
+                    <figcaption>The Pokéns I illustrated, still in their boxes, and the mailer they arrived in from Poken in Lausanne.</figcaption>
                 </figure>
 
                 <p>Even at the time, it was obvious that MOO’s idea faced some big challenges. The technology was expensive, tricky to get working well, and there wasn’t a clear market. Still, I was excited to try it out.</p>
@@ -326,8 +338,7 @@
 
                 <section class="credits" aria-labelledby="image-credits">
                     <h2 id="image-credits">Image credits</h2>
-                    <p>All photographs are from Wikimedia Commons, resized and in most cases cropped.
-                        <a href="https://commons.wikimedia.org/wiki/File:Poken.jpg">Poken</a>: Alexander Klink, <a href="https://creativecommons.org/licenses/by/3.0">CC BY 3.0</a>.
+                    <p>The Poken photographs are my own. The rest are from Wikimedia Commons, resized and in most cases cropped.
                         <a href="https://commons.wikimedia.org/wiki/File:Virtual-Boy-wController.jpg">Virtual Boy</a>: Evan-Amos, public domain.
                         <a href="https://commons.wikimedia.org/wiki/File:Oculus_Rift_-_Developer_Version_-_Front.jpg">Oculus Rift</a>: Sebastian Stabinger, <a href="https://creativecommons.org/licenses/by/3.0">CC BY 3.0</a>.
                         <a href="https://commons.wikimedia.org/wiki/File:Apple_Vision_Pro_on_a_Table.jpg">Apple Vision Pro</a>: Horaciotorrendell, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>.
