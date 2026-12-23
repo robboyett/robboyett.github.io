@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <experiments>
     <entry>
+        <title>Case creator</title>
+        <url>/experiments/case-creator/</url>
+        <description>Plan a modular 3D printed case — one shallow base, with fan, camera, speaker and control tops you can swap.</description>
+        <thumbnail>/experiments/case-creator/thumb.png</thumbnail>
+    </entry>
+    <entry>
         <title>UX &amp; Research Insights for VS Code</title>
         <url>/experiments/vscode-ux-insights/</url>
         <description>Surface UX research markdown directly in your codebase — sidebar, status bar, and rich preview.</description>

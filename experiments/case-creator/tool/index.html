@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Case creator | Rob Boyett</title>
+    <meta name="description" content="Pick a base, drag in some tops and choose their colours to plan a modular 3D printed case.">
+    <link rel="preload" href="https://rsms.me/inter/inter.css" as="style">
+    <link href="https://rsms.me/inter/inter.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script type="importmap">
+    { "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/"
+    } }
+    </script>
+</head>
+<body>
+    <main class="stage" id="stage" aria-label="3D preview of the case">
+        <p class="stage-note" id="stageNote">Loading the 3D view…</p>
+        <div class="stage-tools">
+            <button type="button" id="undo" disabled>Undo</button>
+            <button type="button" id="shuffle">Shuffle</button>
+            <button type="button" id="recentre">Reset view</button>
+        </div>
+    </main>
+
+    <aside class="panel" aria-label="Case options">
+        <header>
+            <a href="/experiments/case-creator/">← About</a>
+            <h1>Case creator</h1>
+        </header>
+
+        <section aria-labelledby="topsTitle">
+            <h2 id="topsTitle">Tops</h2>
+            <div class="tiles" id="tiles"></div>
+            <p class="hint">Drag a top onto the base, or click to add it.</p>
+        </section>
+
+        <section aria-labelledby="layoutTitle">
+            <h2 id="layoutTitle">Layout</h2>
+            <div class="layout">
+                <div class="plan" id="plan"></div>
+                <div class="selected" id="selected"></div>
+            </div>
+        </section>
+
+        <section aria-labelledby="baseTitle">
+            <h2 id="baseTitle">Base</h2>
+            <div class="steppers">
+                <div class="stepper" data-axis="cols"><span>Columns</span><button type="button" data-by="-1" aria-label="Fewer columns">−</button><output></output><button type="button" data-by="1" aria-label="More columns">+</button></div>
+                <div class="stepper" data-axis="rows"><span>Rows</span><button type="button" data-by="-1" aria-label="Fewer rows">−</button><output></output><button type="button" data-by="1" aria-label="More rows">+</button></div>
+            </div>
+            <div class="swatches" id="baseSwatches"></div>
+        </section>
+
+        <section aria-labelledby="printTitle">
+            <h2 id="printTitle">Print list</h2>
+            <ul class="print-list" id="printList"></ul>
+            <p class="hint" id="fixings"></p>
+            <div class="actions">
+                <button type="button" id="copyList">Copy list</button>
+                <button type="button" id="copyLink">Copy link</button>
+                <button type="button" id="savePicture">Save picture</button>
+            </div>
+        </section>
+    </aside>
+
+    <p class="status" id="status" role="status"></p>
+
+    <script type="module" src="app.js"></script>
+    <script async defer src="https://scripts.withcabin.com/hello.js"></script>
+</body>
+</html>
