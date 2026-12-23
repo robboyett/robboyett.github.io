@@ -1,4 +1,4 @@
-import { TOPS, STYLES, COLOURS, MAX, extrasOf, iconOf, nameOf, styleOf, traySize, withStyle } from './kit.js';
+import { TOPS, STYLES, COLOURS, LOOKS, MAX, extrasOf, iconOf, nameOf, startColour, styleOf, traySize, withStyle } from './kit.js';
 import * as layout from './layout.js';
 
 const $ = id => document.getElementById(id);
@@ -31,7 +31,7 @@ const replacedText = tops => tops.length ? `, replacing ${names(tops)}` : '';
 
 const actions = {
     place(type, at) {
-        const { state: next, cell, replaced } = layout.place(state, type, TOPS[type].colour, at);
+        const { state: next, cell, replaced } = layout.place(state, type, startColour(type, state.look), at);
         selected = cell;
         change(next, `${TOPS[type].name} added${replacedText(replaced)}`);
     },
@@ -57,6 +57,12 @@ function add(type) {
 function resize(cols, rows) {
     const { state: next, lost } = layout.resize(state, cols, rows);
     change(next, lost ? `${lost} ${lost > 1 ? 'tops' : 'top'} no longer fit. Undo brings ${lost > 1 ? 'them' : 'it'} back.` : '');
+}
+
+// Tops still in their starting colour take the new look's; colours people chose stay.
+function setLook(look) {
+    change({ ...state, look, tops: state.tops.map(t =>
+        t.colour === startColour(t.type, state.look) ? { ...t, colour: startColour(t.type, look) } : t) });
 }
 
 // ---------- Panel ----------
@@ -183,7 +189,7 @@ function printList() {
     const tops = [...state.tops].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
     const lines = [{ colour: state.base, text: `Base, ${traySize(state.cols)} × ${traySize(state.rows)} mm`, count: 1 }];
     if (splitSlots()) lines.push({ colour: state.base, text: 'Centre post', count: splitSlots() });
-    lines.push(...count(tops.map(t => ({ text: nameOf(t).replace(/^([^,]+)/, '$1 top'), colour: t.colour }))));
+    lines.push(...count(tops.map(t => ({ text: nameOf(t).replace(/^([^,]+)/, '$1 top') + (state.look === 'minimal' ? ', plain' : ''), colour: t.colour }))));
     lines.push(...count(tops.flatMap(extrasOf)));
     return lines;
 }
@@ -196,7 +202,25 @@ function fixings() {
         + (posts ? `, plus ${posts * 2} M2.5 × 8 mm screws for the centre ${posts > 1 ? 'posts' : 'post'}.` : '.');
 }
 
+const lookButtons = Object.entries(LOOKS).map(([look, name]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = name;
+    b.onclick = () => setLook(look);
+    $('looks').append(b);
+    return { look, b };
+});
+
+const tiles = {};
+function paint(el, type) {
+    const colour = startColour(type, state.look);
+    el.style.setProperty('--c', COLOURS[colour].hex);
+    el.style.setProperty('--i', iconColour(colour));
+}
+
 function render() {
+    lookButtons.forEach(({ look, b }) => b.setAttribute('aria-pressed', look === state.look));
+    Object.entries(tiles).forEach(([type, el]) => paint(el, type));
     renderPlan();
     renderSelected();
     swatches($('baseSwatches'), state.base, 'Base colour', base => change({ ...state, base }));
@@ -239,7 +263,7 @@ for (const [type, top] of Object.entries(TOPS)) {
     const tile = document.createElement('button');
     tile.type = 'button';
     tile.className = 'tile';
-    tile.style.setProperty('--c', COLOURS[top.colour].hex);
+    tiles[type] = tile;
     tile.innerHTML = `${top.icon}<span>${top.name}</span>`;
     $(top.size === 'full' ? 'fullTiles' : 'mixedTiles').append(tile);
 
@@ -257,12 +281,12 @@ for (const [type, top] of Object.entries(TOPS)) {
             dragged = true;
             ghost.className = `ghost ${top.size}`;
             ghost.innerHTML = top.icon;
-            ghost.style.setProperty('--c', COLOURS[top.colour].hex);
+            paint(ghost, type);
         }
         ghost.style.left = e.clientX + 'px';
         ghost.style.top = e.clientY + 'px';
         // Over the 3D view the real top follows the pointer instead of the tile.
-        ghost.hidden = !!stage?.preview(type, top.colour, e.clientX, e.clientY);
+        ghost.hidden = !!stage?.preview(type, startColour(type, state.look), e.clientX, e.clientY);
     });
     const end = e => {
         if (!from) return;
@@ -302,8 +326,10 @@ addEventListener('keydown', e => {
 
 $('shuffle').onclick = () => {
     const pick = list => list[Math.floor(Math.random() * list.length)];
-    const base = pick(Object.keys(COLOURS));
-    const colours = Object.keys(COLOURS).filter(c => c !== base);
+    // Minimal keeps to black and bone, with one top picked out in a colour.
+    const calm = state.look === 'minimal';
+    const base = pick(calm ? ['bone', 'ink'] : Object.keys(COLOURS));
+    const colours = calm ? ['ink', 'ink', 'bone'] : Object.keys(COLOURS).filter(c => c !== base);
     const sized = size => Object.keys(TOPS).filter(t => TOPS[t].size === size);
     const mixes = [['full'], ['full'], ['half', , 'small', 'small'], ['small', 'small', 'half'], ['small', 'small', 'small', 'small']];
     const tops = [];
@@ -312,6 +338,7 @@ $('shuffle').onclick = () => {
             const top = { type: pick(sized(size)), colour: pick(colours), cell: slot * 4 + q };
             tops.push(STYLES[top.type] ? withStyle(top, pick(Object.keys(STYLES[top.type]))) : top);
         });
+    if (calm) pick(tops).colour = pick(['coral', 'yellow', 'blue', 'green', 'red']);
     change({ ...state, base, tops });
 };
 $('recentre').onclick = () => stage?.recentre();

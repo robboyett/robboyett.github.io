@@ -11,7 +11,7 @@ export const COLOURS = {
     cream:  { name: 'Cream',  hex: '#efe6a6' },
     blue:   { name: 'Blue',   hex: '#2f6bd8' },
     bone:   { name: 'Bone',   hex: '#e9e2d2' },
-    ink:    { name: 'Ink',    hex: '#2b2b2d' },
+    ink:    { name: 'Black',  hex: '#1d1d1f' },
 };
 
 const ring = (r, w = 2) => `<circle cx="40" cy="40" r="${r}" fill="none" stroke="currentColor" stroke-width="${w}"/>`;
@@ -35,18 +35,23 @@ export function lit(x, y) {
 }
 
 // Sizes: full fills a slot, half fills half of one, small fills a quarter.
+// Colour is what a new top starts with, in each look.
 export const TOPS = {
-    fan:      { name: 'Fan',      size: 'full',  colour: 'green',  icon: svg(bars) },
-    camera:   { name: 'Camera',   size: 'full',  colour: 'coral',  icon: svg(ring(25) + ring(17) + dot(40, 40, 7)) },
-    speaker:  { name: 'Speaker',  size: 'full',  colour: 'blue',   icon: svg(triangle) },
-    controls: { name: 'Controls', size: 'full',  colour: 'yellow', icon: svg(rays(19, 11, 21, 33, -135, 15, 2, ' stroke-dasharray="4 2"') + dot(24, 64, 4) + dot(40, 64, 4) + dot(56, 64, 4)) },
-    leds:     { name: 'LED grid', size: 'full',  colour: 'coral',  icon: svg(lights) },
-    screen:   { name: 'Screen',   size: 'half',  colour: 'yellow', icon: svg('<rect x="34" y="20" width="92" height="40" rx="7" fill="none" stroke="currentColor" stroke-width="3"/><rect x="48" y="31" width="64" height="18" fill="currentColor"/>', 160) },
-    button:   { name: 'Button',   size: 'small', colour: 'green',  icon: svg(ring(27, 4) + dot(40, 40, 16)) },
-    dial:     { name: 'Dial',     size: 'small', colour: 'cream',  icon: svg(ring(17, 4) + rays(1, 5, 17, 40, 40, 0, 4) + rays(16, 24, 31, 40, 0, 22.5, 3)) },
-    light:    { name: 'Light',    size: 'small', colour: 'red',    icon: svg(dot(40, 40, 11) + rays(12, 17, 31, 40, 0, 30, 4, ' stroke-dasharray="5 3"')) },
-    blank:    { name: 'Blank',    size: 'small', colour: 'blue',   icon: svg(rays(4, 8, 28, 40, 0, 90, 5)) },
+    fan:      { name: 'Fan',      size: 'full',  colour: 'green', minimal: 'ink',  icon: svg(bars) },
+    camera:   { name: 'Camera',   size: 'full',  colour: 'coral', minimal: 'ink',  icon: svg(ring(25) + ring(17) + dot(40, 40, 7)) },
+    speaker:  { name: 'Speaker',  size: 'full',  colour: 'blue', minimal: 'bone',   icon: svg(triangle) },
+    controls: { name: 'Controls', size: 'full',  colour: 'yellow', minimal: 'bone', icon: svg(rays(19, 11, 21, 33, -135, 15, 2, ' stroke-dasharray="4 2"') + dot(24, 64, 4) + dot(40, 64, 4) + dot(56, 64, 4)) },
+    leds:     { name: 'LED grid', size: 'full',  colour: 'coral', minimal: 'ink',  icon: svg(lights) },
+    screen:   { name: 'Screen',   size: 'half',  colour: 'yellow', minimal: 'ink', icon: svg('<rect x="34" y="20" width="92" height="40" rx="7" fill="none" stroke="currentColor" stroke-width="3"/><rect x="48" y="31" width="64" height="18" fill="currentColor"/>', 160) },
+    button:   { name: 'Button',   size: 'small', colour: 'green', minimal: 'ink',  icon: svg(ring(27, 4) + dot(40, 40, 16)) },
+    dial:     { name: 'Dial',     size: 'small', colour: 'cream', minimal: 'bone',  icon: svg(ring(17, 4) + rays(1, 5, 17, 40, 40, 0, 4) + rays(16, 24, 31, 40, 0, 22.5, 3)) },
+    light:    { name: 'Light',    size: 'small', colour: 'red', minimal: 'bone',    icon: svg(dot(40, 40, 11) + rays(12, 17, 31, 40, 0, 30, 4, ' stroke-dasharray="5 3"')) },
+    blank:    { name: 'Blank',    size: 'small', colour: 'blue', minimal: 'ink',   icon: svg(rays(4, 8, 28, 40, 0, 90, 5)) },
 };
+
+// Bold has grooves and graphics on every face. Minimal has only the openings a top needs.
+export const LOOKS = { bold: 'Bold', minimal: 'Minimal' };
+export const startColour = (type, look) => look === 'minimal' ? TOPS[type].minimal : TOPS[type].colour;
 
 // Styles for tops that offer a choice. The first is the default.
 export const STYLES = {

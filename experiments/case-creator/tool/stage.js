@@ -42,6 +42,7 @@ const BLOCKS = {
     small: { w: SMALL, d: SMALL, screws: [[14, 14], [-14, -14]], combs: [small, small, small, small], reach: 2.8 },
 };
 const TOOTH = 1.3;               // half a groove
+let plain = false;               // set while building a top for the minimal look
 const screwHoles = ({ screws }, r = 3.3) => screws.map(([x, y]) => circle(r, x, y));
 
 // A block's outline, with grooves cut into its edges.
@@ -54,7 +55,7 @@ function combed({ w, d, combs }, depth) {
         const edge = -across / 2, end = along / 2 - CORNER;
         to(-end, edge, i ? 'lineTo' : 'moveTo');
         const sign = i < 2 ? 1 : -1;
-        for (const x of combs[i].map(x => x * sign).sort((p, q) => p - q)) {
+        for (const x of (plain ? [] : combs[i]).map(x => x * sign).sort((p, q) => p - q)) {
             to(x - TOOTH, edge); to(x - TOOTH, edge + depth); to(x + TOOTH, edge + depth); to(x + TOOTH, edge);
         }
         to(end, edge);
@@ -67,16 +68,22 @@ function combed({ w, d, combs }, depth) {
 function block(size, through = () => [], face = null, graphic = () => []) {
     const b = BLOCKS[size];
     const inside = () => roundedRect(b.w - 2 * WALL, b.d - 2 * WALL, CORNER - WALL, THREE.Path);
+    const posts = () => b.screws.map(([x, y]) => slab(circle(5, x, y, THREE.Shape), 1, UNDER, [circle(3.3, x, y)]));
+    if (plain && !face) return [
+        slab(roundedRect(b.w, b.d, CORNER), 0, UNDER, [inside()]),
+        slab(roundedRect(b.w, b.d, CORNER), UNDER, TALL, [...screwHoles(b), ...through()]),
+        ...posts(),
+    ];
     return [
         slab(roundedRect(b.w, b.d, CORNER), 0, 6.7, [inside()]),
         slab(combed(b, 1.2), 6.7, UNDER, [inside()]),
         slab(combed(b, 1.2), UNDER, GROOVE, [...screwHoles(b), ...through()]),
         ...(face || [slab(combed(b, b.reach), GROOVE, TALL, [...screwHoles(b), ...through(), ...graphic()])]),
-        ...b.screws.map(([x, y]) => slab(circle(5, x, y, THREE.Shape), 1, UNDER, [circle(3.3, x, y)])),
+        ...posts(),
     ];
 }
 // Rings cut into the face: everything outside the biggest, then the flats between them.
-const ringed = (size, rings, hole) => [
+const ringed = (size, rings, hole) => plain ? null : [
     slab(combed(BLOCKS[size], BLOCKS[size].reach), GROOVE, TALL, [...screwHoles(BLOCKS[size]), circle(rings[0][0])], 40),
     ...rings.map(([, inner], i) => slab(circle(inner, 0, 0, THREE.Shape), GROOVE, TALL, [circle(rings[i + 1]?.[0] ?? hole)], 40)),
 ];
@@ -93,7 +100,7 @@ const path = points => new THREE.Path(points);
 // Each top is a coloured print plus the bought or contrasting parts that show.
 const build = {
     fan() {
-        const h = SIZE / 2, face = [];
+        const h = SIZE / 2, face = [], side = plain ? h : h - 1.2;
         for (let x = -22.5; x <= 22.5; x += 5) face.push(slab(new THREE.Shape([
             new THREE.Vector2(x - 2.5 + TOOTH, -h), new THREE.Vector2(x + 2.5 - TOOTH, -h),
             new THREE.Vector2(x + 2.5 - TOOTH, h), new THREE.Vector2(x - 2.5 + TOOTH, h)]), GROOVE, TALL));
@@ -120,8 +127,8 @@ const build = {
         const blades = [];
         for (let i = 0; i < 7; i++) blades.push(box(8, 17, 1, 0, 18, 0).rotateY(.5).rotateZ(i * Math.PI * 2 / 7));
         return {
-            print: block('full', grille, face),
-            dark: [rod(30, 2, 3), ...[-1, 1].flatMap(s => comb.map(x => box(2.4, .1, 6, x, s * (h - 1.2), 11)))],
+            print: block('full', grille, plain ? null : face),
+            dark: [rod(30, 2, 3), ...[-1, 1].flatMap(s => comb.map(x => box(2.4, .1, 6, x, s * side, 11)))],
             spin: [...blades, rod(11, -4, 3)],
         };
     },
@@ -152,7 +159,7 @@ const build = {
         return {
             print: block('full', undefined, null, dashes),
             bone: knob(16, 5),
-            dark: [box(2.2, 11, .3, 0, 14, KNOB_TOP)],
+            pointer: [box(2.2, 11, .3, 0, 14, KNOB_TOP)],
             buttons: [-18, 0, 18].flatMap(x => push(x, -23)),
         };
     },
@@ -173,7 +180,7 @@ const build = {
         const base = slab(combed(BLOCKS.half, 2.8), GROOVE, TALL - .8, [...screwHoles(BLOCKS.half), roundedRect(26, 9, 1, THREE.Path)]);
         const wave = [2, 4, 3, 5, 2.5, 4.5, 3, 1.5, 3.5, 5, 3, 2];
         return {
-            print: block('half', () => [roundedRect(24, 7, 1, THREE.Path)], [base, ...line]),
+            print: block('half', () => [roundedRect(24, 7, 1, THREE.Path)], plain ? null : [base, ...line]),
             dark: [box(30, 11, 1, 0, 0, UNDER)],
             glow: wave.map((h, i) => box(1.1, h, .1, (i - 5.5) * 1.8, 0, UNDER + .6)),
         };
@@ -182,7 +189,7 @@ const build = {
     dial: () => ({
         print: block('small', undefined, null, () => Array.from({ length: 24 }, (_, i) => path(capsule(1.6, 13.8, 14.5, 0, i * Math.PI / 12)))),
         bone: knob(12, 0),
-        dark: [box(2, 6.5, .3, 0, 7, KNOB_TOP)],
+        pointer: [box(2, 6.5, .3, 0, 7, KNOB_TOP)],
     }),
     light: () => ({
         print: block('small', () => [circle(5.1)], null, () => Array.from({ length: 12 }, (_, i) => i * Math.PI / 6)
@@ -221,7 +228,7 @@ const buttons = {
         const b = BLOCKS.small, bars = [0, 1, 2, 3].map(i => path(capsule(1.6, -7, 7, 14, i * Math.PI / 2)));
         const square = () => roundedRect(14, 14, .3, THREE.Path);
         return {
-            print: block('small', () => [square()], [
+            print: block('small', () => [square()], plain ? null : [
                 slab(combed(b, b.reach), GROOVE, TALL, [...screwHoles(b), roundedRect(22.6, 22.6, 4, THREE.Path), ...bars]),
                 slab(roundedRect(19.8, 19.8, 2.6), GROOVE, TALL, [square()]),
             ]),
@@ -233,8 +240,8 @@ const buttons = {
         const lean = g => g.rotateX(-12 * DEG).translate(0, 0, TALL + 4);
         return {
             print: [
-                ...block('small', () => [circle(3.25)], null, () => [arc(13.2, 15, 0, 37), arc(13.2, 15, 180, 37), circle(2.6, 0, 11), circle(3, 0, -11)]),
-                slab(circle(1.6, 0, -11, THREE.Shape), GROOVE, TALL),
+                ...block('small', () => [circle(3.25)], plain ? [slab(combed(BLOCKS.small, 0), GROOVE, TALL, [...screwHoles(BLOCKS.small), circle(3.25), circle(2.6, 0, 11)])] : null, () => [arc(13.2, 15, 0, 37), arc(13.2, 15, 180, 37), circle(2.6, 0, 11), circle(3, 0, -11)]),
+                ...(plain ? [] : [slab(circle(1.6, 0, -11, THREE.Shape), GROOVE, TALL)]),
             ],
             steel: [new THREE.CylinderGeometry(4.62, 4.62, 2, 6).rotateX(Math.PI / 2).translate(0, 0, TALL + 1), rod(2.95, TALL, TALL + 5.5), lean(rod(1.4, 0, 4))],
             buttons: [lean(rod(2.5, 2.7, 11)), lean(new THREE.SphereGeometry(2.5, 24, 12).scale(1, 1, .7).translate(0, 0, 11))],
@@ -248,7 +255,7 @@ function push(x, y) { return [rod(7, TALL, TALL + 1.5, x, y), rod(5, TALL, TALL 
 const KNOB_TOP = TALL + 15;
 function knob(r, y) {
     const parts = [rod(r, TALL + 1, KNOB_TOP, 0, y, r - .6)], n = Math.round(r * 1.5);
-    for (let i = 0; i < n; i++) parts.push(box(1.4, 1, 10, 0, r, TALL + 7).rotateZ(i * Math.PI * 2 / n).translate(0, y, 0));
+    for (let i = 0; i < n && !plain; i++) parts.push(box(1.4, 1, 10, 0, r, TALL + 7).rotateZ(i * Math.PI * 2 / n).translate(0, y, 0));
     return parts;
 }
 
@@ -348,11 +355,12 @@ export function createStage(host, actions) {
     const unlit = new THREE.MeshStandardMaterial({ color: '#5b5a57', roughness: .6 });
     const glow = new THREE.MeshBasicMaterial({ color: '#fff3cf' });
 
-    const keyOf = t => [t.type, t.colour, styleOf(t)].join('.');
+    const keyOf = (t, look) => [t.type, t.colour, styleOf(t), look].join('.');
     const cache = {};
-    function makeTop({ type, colour, style }) {
+    function makeTop({ type, colour, style }, look) {
         const shape = styleOf({ type, style });
-        const parts = cache[type + shape] ||= Object.fromEntries(Object.entries(build[type](shape)).map(([k, v]) => [k, Array.isArray(v) ? merge(v) : v]));
+        plain = look === 'minimal';
+        const parts = cache[[type, shape, look]] ||= Object.fromEntries(Object.entries(build[type](shape)).map(([k, v]) => [k, Array.isArray(v) ? merge(v) : v]));
         const top = new THREE.Group(), level = new THREE.Group();
         top.add(level);                         // stays facing the front when the block is turned
         const mesh = (geometry, material, to = parts.turns ? top : level) => {
@@ -365,13 +373,14 @@ export function createStage(host, actions) {
         mesh(screwHeads[TOPS[type].size], steel, top);
         if (parts.dark) mesh(parts.dark, dark);
         if (parts.buttons) mesh(parts.buttons, plastic[coralOn(colour)]);
+        if (parts.pointer) mesh(parts.pointer, boneOn(colour) === 'ink' ? plastic.bone : dark);
         if (parts.steel) mesh(parts.steel, steel);
         if (parts.glass) mesh(parts.glass, glass);
         if (parts.unlit) mesh(parts.unlit, unlit);
         if (parts.glow) mesh(parts.glow, glow).castShadow = false;
         if (parts.bone) mesh(parts.bone, plastic[boneOn(colour)]);
         if (parts.spin) { const s = mesh(parts.spin, plastic.bone); s.position.z = 13; top.userData.spin = s; }
-        top.userData.key = keyOf({ type, colour, style });
+        top.userData.key = keyOf({ type, colour, style }, look);
         top.userData.size = TOPS[type].size;
         // A solid block to grab, so a click between the fan's slats still counts.
         mesh(grips[TOPS[type].size], dark, top).visible = false;
@@ -424,12 +433,12 @@ export function createStage(host, actions) {
         // Reuse a matching top where there is one, so swaps slide instead of blinking.
         const old = [...tops], before = [...tops];
         const take = test => { const i = old.findIndex(test); return i < 0 ? null : old.splice(i, 1)[0]; };
-        const same = next.tops.map(t => take(m => m.userData.key === keyOf(t) && m.userData.cell === t.cell));
+        const same = next.tops.map(t => take(m => m.userData.key === keyOf(t, next.look) && m.userData.cell === t.cell));
         tops = next.tops.map((t, i) => {
             const { x, y, turn } = spot({ cell: t.cell, size: TOPS[t.type].size }, next);
-            let mesh = same[i] || take(m => m.userData.key === keyOf(t));
+            let mesh = same[i] || take(m => m.userData.key === keyOf(t, next.look));
             if (!mesh) {
-                mesh = makeTop(t);
+                mesh = makeTop(t, next.look);
                 // Changing colour or style stays put; a new top drops in.
                 const recolour = before.some(m => m.userData.cell === t.cell && m.userData.key.split('.')[0] === t.type);
                 mesh.position.set(x, y, SEAT + (state && !recolour ? 45 : 0));
@@ -561,7 +570,7 @@ export function createStage(host, actions) {
     }
     function preview(type, colour, x, y) {
         if (!onLevel(x, y, SEAT + TALL)) { endPreview(); return false; }
-        if (!guest) { guest = makeTop({ type, colour }); board.add(guest); }
+        if (!guest) { guest = makeTop({ type, colour }, state.look); board.add(guest); }
         return carry(guest, x, y);
     }
 

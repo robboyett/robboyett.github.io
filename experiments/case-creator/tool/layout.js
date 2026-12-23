@@ -4,7 +4,7 @@
 //   2 | 3   front
 // A cell is one quarter of one slot: slot * 4 + quarter. A full top covers four
 // cells, a half top covers the back or front pair, and a small top covers one.
-import { TOPS, STYLES, COLOURS, MAX, withStyle } from './kit.js';
+import { TOPS, STYLES, COLOURS, LOOKS, MAX, withStyle } from './kit.js';
 
 const SPAN = { full: [0, 1, 2, 3], half: [0, 1], small: [0] };
 
@@ -72,18 +72,20 @@ export function resize(state, cols, rows) {
 const shift = (group, from, to) => group.map(t => ({ ...t, cell: t.cell + (to - from) * 4 }));
 
 // ---------- The link ----------
+// The base colour is followed by .minimal for that look.
 // 2x1/bone/fan.green/screen.yellow.0+dial.cream.2+button.green.3 : slots in order, back row
 // first, - for empty. The number is the quarter; a full top needs none. A style can follow it.
 export function write(state) {
     const slots = Array.from({ length: state.cols * state.rows }, (_, slot) => slotTops(state, slot).map(t =>
         `${t.type}.${t.colour}` + (TOPS[t.type].size === 'full' ? '' : `.${t.cell % 4}`) + (t.style ? `.${t.style}` : '')).join('+') || '-');
-    return [`${state.cols}x${state.rows}`, state.base, ...slots].join('/');
+    return [`${state.cols}x${state.rows}`, state.base + (state.look === 'bold' ? '' : `.${state.look}`), ...slots].join('/');
 }
 export function read(text) {
-    const [grid, base, ...slots] = text.split('/');
+    const [grid, finish = '', ...slots] = text.split('/');
+    const [base, look = 'bold'] = finish.split('.');
     const m = /^([1-9])x([1-9])$/.exec(grid);
-    if (!m || +m[1] > MAX || +m[2] > MAX || !Object.hasOwn(COLOURS, base)) return null;
-    let state = { cols: +m[1], rows: +m[2], base, tops: [] };
+    if (!m || +m[1] > MAX || +m[2] > MAX || !Object.hasOwn(COLOURS, base) || !Object.hasOwn(LOOKS, look)) return null;
+    let state = { cols: +m[1], rows: +m[2], base, look, tops: [] };
     slots.slice(0, state.cols * state.rows).forEach((group, slot) => {
         for (const text of group.split('+')) {
             const [type, colour, quarter = '0', style] = text.split('.');
