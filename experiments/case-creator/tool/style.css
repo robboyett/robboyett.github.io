@@ -48,16 +48,21 @@ button:disabled { opacity: .35; cursor: default; }
 .panel h2 { font-size: 15px; font-weight: 600; margin-bottom: 10px; }
 .hint { color: var(--muted); margin-top: 10px; }
 
-.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+.tiles { display: grid; gap: 2px; }
+.tiles.full { grid-template-columns: repeat(5, 1fr); }
+.tiles.mixed { grid-template-columns: 2fr repeat(4, 1fr); margin-top: 16px; }
 .tile { text-align: left; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
-.tile svg { display: block; width: 100%; aspect-ratio: 1; background: var(--c); color: #151515; }
+.tile svg { display: block; width: 100%; height: auto; background: var(--c); color: #151515; }
 .tile:hover svg { filter: brightness(1.08); }
-.tile span { display: block; padding-top: 6px; font-size: 14px; }
+.tile span { display: block; padding-top: 5px; font-size: 13px; white-space: nowrap; }
 
 .layout { display: flex; gap: 20px; align-items: flex-start; }
-.plan { display: grid; gap: 2px; flex: none; padding: 5px; background: var(--tray); }
-.plan button { width: 42px; height: 42px; background: #151515; color: #777; }
+.plan { display: grid; gap: 3px; flex: none; padding: 5px; background: var(--tray); }
+.slot { display: grid; grid-template: repeat(2, var(--q)) / repeat(2, var(--q)); gap: 1px; --q: 21px; }
+.plan button { background: #151515; min-width: 0; }
 .plan button svg { display: block; width: 100%; height: 100%; }
+.plan button.full { grid-area: span 2 / span 2; }
+.plan button.half { grid-area: span 1 / span 2; }
 .plan button.filled { background: var(--c); color: #151515; }
 .plan button[aria-pressed="true"] { outline: 3px solid var(--line); outline-offset: -3px; }
 .plan button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
@@ -92,7 +97,10 @@ button:disabled { opacity: .35; cursor: default; }
 }
 .status.on { opacity: 1; }
 
-.ghost { position: fixed; z-index: 5; width: 72px; height: 72px; margin: -36px 0 0 -36px; pointer-events: none; color: #151515; background: var(--c); }
+.ghost { position: fixed; z-index: 5; width: 72px; transform: translate(-50%, -50%); pointer-events: none; color: #151515; background: var(--c); }
+.ghost svg { display: block; width: 100%; }
+.ghost.half { width: 104px; }
+.ghost.small { width: 48px; }
 .ghost[hidden] { display: none; }
 
 @media (max-width: 800px) {
@@ -102,7 +110,9 @@ button:disabled { opacity: .35; cursor: default; }
     .panel section { margin-top: 22px; }
     .stage-tools { left: 12px; bottom: 12px; }
     .status { top: 12px; left: 12px; }
-    .swatches button, .plan button { width: 44px; height: 44px; }
+    .swatches button { width: 44px; height: 44px; }
+    .slot { --q: 34px; }
+    .layout { flex-wrap: wrap; }
     .stepper { grid-template-columns: 1fr 48px 40px 48px; }
     .stepper button { height: 44px; }
 }

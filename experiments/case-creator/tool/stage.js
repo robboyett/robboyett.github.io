@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { COLOURS, PITCH, traySize } from './kit.js';
+import { COLOURS, PITCH, TOPS, lit, traySize } from './kit.js';
+import { regionAt, slotTops, snap } from './layout.js';
 
 // Everything inside `board` uses the printable kit's axes: mm, Z up, front towards -Y.
 const SEAT = 10, TALL = 26, UNDER = 22.5, GROOVE = TALL - 1.2, FEET = 3;
-const SIZE = 79.5, CORNER = 6, WALL = 3, SCREW = 34;
+const SIZE = 79.5, SMALL = 39.5, CORNER = 6, WALL = 3;
 
 // ---------- Geometry ----------
 function roundedRect(w, d, r, Type = THREE.Shape) {
@@ -29,40 +30,56 @@ function rod(r, z0, z1, x = 0, y = 0, r2 = r) {
 function box(w, d, h, x, y, z) { return new THREE.BoxGeometry(w, d, h).translate(x, y, z); }
 const merge = list => mergeGeometries(list.map(g => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; }));
 
-const screws = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [x * SCREW, y * SCREW]);
-const screwHoles = r => screws.map(([x, y]) => circle(r, x, y));
 const comb = Array.from({ length: 11 }, (_, i) => -25 + i * 5);
-const TOOTH = 1.3;               // half a groove
+const small = [-5, 0, 5];
+const corners = d => [[-d, -d], [d, -d], [d, d], [-d, d]];
 
-// The block's outline, with a comb of grooves cut into its front and back edges.
-function combed(depth) {
-    const h = SIZE / 2, s = new THREE.Shape();
-    const run = side => {
-        for (const x of side < 0 ? comb : [...comb].reverse()) {
-            const a = x + TOOTH * side, b = x - TOOTH * side;
-            s.lineTo(a, side * h); s.lineTo(a, side * (h - depth)); s.lineTo(b, side * (h - depth)); s.lineTo(b, side * h);
+// The three blocks: outline, screw points, and where grooves cut the front, right, back and left edges.
+// A half block is drawn for the back of a slot and a small one for its back right quarter.
+const BLOCKS = {
+    full:  { w: SIZE, d: SIZE, screws: corners(34), combs: [comb, [], comb, []], reach: 7.5 },
+    half:  { w: SIZE, d: SMALL, screws: [[-34, 14], [34, 14], [-6, -14], [6, -14]], combs: [comb.filter(x => Math.abs(x) > 12), [], comb, []], reach: 2.8 },
+    small: { w: SMALL, d: SMALL, screws: [[14, 14], [-14, -14]], combs: [small, small, small, small], reach: 2.8 },
+};
+const TOOTH = 1.3;               // half a groove
+const screwHoles = ({ screws }, r = 3.3) => screws.map(([x, y]) => circle(r, x, y));
+
+// A block's outline, with grooves cut into its edges.
+function combed({ w, d, combs }, depth) {
+    const s = new THREE.Shape(), sides = [[w, d], [d, w], [w, d], [d, w]];
+    sides.forEach(([along, across], i) => {
+        const angle = i * Math.PI / 2, c = Math.round(Math.cos(angle)), n = Math.round(Math.sin(angle));
+        // Each side is drawn as if it were the front, left to right, then turned into place.
+        const to = (x, y, method = 'lineTo') => s[method](x * c - y * n, x * n + y * c);
+        const edge = -across / 2, end = along / 2 - CORNER;
+        to(-end, edge, i ? 'lineTo' : 'moveTo');
+        const sign = i < 2 ? 1 : -1;
+        for (const x of combs[i].map(x => x * sign).sort((p, q) => p - q)) {
+            to(x - TOOTH, edge); to(x - TOOTH, edge + depth); to(x + TOOTH, edge + depth); to(x + TOOTH, edge);
         }
-    };
-    s.moveTo(-h + CORNER, -h); run(-1);
-    s.lineTo(h - CORNER, -h); s.absarc(h - CORNER, -h + CORNER, CORNER, -Math.PI / 2, 0);
-    s.lineTo(h, h - CORNER); s.absarc(h - CORNER, h - CORNER, CORNER, 0, Math.PI / 2);
-    run(1);
-    s.lineTo(-h + CORNER, h); s.absarc(-h + CORNER, h - CORNER, CORNER, Math.PI / 2, Math.PI);
-    s.lineTo(-h, -h + CORNER); s.absarc(-h + CORNER, -h + CORNER, CORNER, Math.PI, Math.PI * 1.5);
+        to(end, edge);
+        s.absarc(end * c - (edge + CORNER) * n, end * n + (edge + CORNER) * c, CORNER, angle - Math.PI / 2, angle);
+    });
     return s;
 }
 
-// The block every top shares. `through` cuts the whole face; `graphic` only its top layer.
-function block(through = () => [], face = null, graphic = () => []) {
-    const inside = () => roundedRect(SIZE - 2 * WALL, SIZE - 2 * WALL, CORNER - WALL, THREE.Path);
+// `through` cuts the whole face; `graphic` only its top layer.
+function block(size, through = () => [], face = null, graphic = () => []) {
+    const b = BLOCKS[size];
+    const inside = () => roundedRect(b.w - 2 * WALL, b.d - 2 * WALL, CORNER - WALL, THREE.Path);
     return [
-        slab(roundedRect(SIZE, SIZE, CORNER), 0, 6.7, [inside()]),
-        slab(combed(1.2), 6.7, UNDER, [inside()]),
-        slab(combed(1.2), UNDER, GROOVE, [...screwHoles(3.3), ...through()]),
-        ...(face || [slab(combed(7.5), GROOVE, TALL, [...screwHoles(3.3), ...through(), ...graphic()])]),
-        ...screws.map(([x, y]) => slab(circle(5, x, y, THREE.Shape), 1, UNDER, [circle(3.3, x, y)])),
+        slab(roundedRect(b.w, b.d, CORNER), 0, 6.7, [inside()]),
+        slab(combed(b, 1.2), 6.7, UNDER, [inside()]),
+        slab(combed(b, 1.2), UNDER, GROOVE, [...screwHoles(b), ...through()]),
+        ...(face || [slab(combed(b, b.reach), GROOVE, TALL, [...screwHoles(b), ...through(), ...graphic()])]),
+        ...b.screws.map(([x, y]) => slab(circle(5, x, y, THREE.Shape), 1, UNDER, [circle(3.3, x, y)])),
     ];
 }
+// Rings cut into the face: everything outside the biggest, then the flats between them.
+const ringed = (size, rings, hole) => [
+    slab(combed(BLOCKS[size], BLOCKS[size].reach), GROOVE, TALL, [...screwHoles(BLOCKS[size]), circle(rings[0][0])], 40),
+    ...rings.map(([, inner], i) => slab(circle(inner, 0, 0, THREE.Shape), GROOVE, TALL, [circle(rings[i + 1]?.[0] ?? hole)], 40)),
+];
 
 function capsule(width, y0, y1, x = 0, angle = 0) {
     const r = width / 2, points = [];
@@ -88,7 +105,7 @@ const build = {
             s.absarc(side * (h - CORNER), h - CORNER, CORNER, side > 0 ? 0 : Math.PI, Math.PI / 2, side < 0);
             s.lineTo(side * i, h);
             face.push(slab(s, GROOVE, TALL, [
-                ...screws.filter(([x]) => x * side > 0).map(([x, y]) => circle(3.3, x, y)),
+                ...BLOCKS.full.screws.filter(([x]) => x * side > 0).map(([x, y]) => circle(3.3, x, y)),
                 path(capsule(2.6, -26, 26, side * 30)), path(capsule(2.6, -26, 26, side * 35)),
             ]));
         }
@@ -103,13 +120,12 @@ const build = {
         const blades = [];
         for (let i = 0; i < 7; i++) blades.push(box(8, 17, 1, 0, 18, 0).rotateY(.5).rotateZ(i * Math.PI * 2 / 7));
         return {
-            print: block(grille, face),
+            print: block('full', grille, face),
             dark: [rod(30, 2, 3), ...[-1, 1].flatMap(s => comb.map(x => box(2.4, .1, 6, x, s * (h - 1.2), 11)))],
             spin: [...blades, rod(11, -4, 3)],
         };
     },
     camera() {
-        const ring = (r1, r0) => slab(circle(r1, 0, 0, THREE.Shape), GROOVE, TALL, [circle(r0)], 40);
         const cone = [];                          // a funnel seen from inside, 13 mm wide at the lens
         for (let i = 0; i < 64; i++) {
             const at = (r, k, z) => [Math.cos(k * Math.PI / 32) * r, Math.sin(k * Math.PI / 32) * r, z];
@@ -119,8 +135,7 @@ const build = {
         const funnel = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(cone, 3));
         funnel.computeVertexNormals();
         return {
-            print: [...block(() => [circle(18)], [slab(combed(7.5), GROOVE, TALL, [...screwHoles(3.3), circle(29)], 40)]),
-                ring(26.2, 23), ring(21.6, 18), funnel],
+            print: [...block('full', () => [circle(18)], ringed('full', [[29, 26.2], [23, 21.6]], 18)), funnel],
             dark: [rod(6.6, 12, 13)],
             glass: [new THREE.SphereGeometry(4, 32, 16).scale(1, 1, .4).translate(0, 0, 13)],
         };
@@ -129,24 +144,62 @@ const build = {
         const step = 6.1, rise = step * Math.sqrt(3) / 2;
         const dots = () => Array.from({ length: 7 }, (_, row) => Array.from({ length: 7 - row }, (_, i) =>
             circle(2.25, (i - (6 - row) / 2) * step, (row - 2) * rise))).flat();
-        return { print: block(dots), dark: [rod(26, 18, 19)] };
+        return { print: block('full', dots), dark: [rod(26, 18, 19)] };
     },
     controls() {
         const dashes = () => Array.from({ length: 19 }, (_, i) => (i * 15 - 135) * Math.PI / 180).flatMap(a =>
             [[19.3, 20.7], [23.1, 24.5]].map(([y0, y1]) => path(capsule(1.6, y0, y1, 0, a).map(p => p.setY(p.y + 5)))));
         return {
-            print: block(undefined, null, dashes),
-            bone: knob(),
+            print: block('full', undefined, null, dashes),
+            bone: knob(16, 5),
             dark: [box(2.2, 11, .3, 0, 14, KNOB_TOP)],
-            buttons: [-18, 0, 18].flatMap(x => [rod(7, TALL, TALL + 1.5, x, -23), rod(5, TALL, TALL + 4, x, -23)]),
+            buttons: [-18, 0, 18].flatMap(x => push(x, -23)),
         };
     },
+    leds() {
+        const at = [];
+        for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) at.push([(x - 3.5) * 7.62, (3.5 - y) * 7.62, lit(x, y)]);
+        const lamps = on => at.filter(a => a[2] === on).map(([x, y]) => new THREE.CircleGeometry(2.5, 20).translate(x, y, UNDER));
+        return {
+            print: block('full', () => at.map(([x, y]) => circle(2.7, x, y))),
+            dark: [box(60, 60, 8, 0, 0, UNDER - 4.2)],
+            unlit: lamps(false),
+            glow: lamps(true),
+        };
+    },
+    screen() {
+        const line = [slab(combed(BLOCKS.half, 2.8), TALL - .8, TALL, [...screwHoles(BLOCKS.half), roundedRect(38, 16, 3, THREE.Path)]),
+            slab(roundedRect(35.4, 13.4, 1.7), TALL - .8, TALL, [roundedRect(26, 9, 1, THREE.Path)])];
+        const base = slab(combed(BLOCKS.half, 2.8), GROOVE, TALL - .8, [...screwHoles(BLOCKS.half), roundedRect(26, 9, 1, THREE.Path)]);
+        const wave = [2, 4, 3, 5, 2.5, 4.5, 3, 1.5, 3.5, 5, 3, 2];
+        return {
+            print: block('half', () => [roundedRect(24, 7, 1, THREE.Path)], [base, ...line]),
+            dark: [box(30, 11, 1, 0, 0, UNDER)],
+            glow: wave.map((h, i) => box(1.1, h, .1, (i - 5.5) * 1.8, 0, UNDER + .6)),
+        };
+    },
+    button: () => ({ print: block('small', () => [circle(6.1)], ringed('small', [[15, 13.2], [11.4, 10]], 6.1)), buttons: push(0, 0) }),
+    dial: () => ({
+        print: block('small', undefined, null, () => Array.from({ length: 24 }, (_, i) => path(capsule(1.6, 13.8, 14.5, 0, i * Math.PI / 12)))),
+        bone: knob(12, 0),
+        dark: [box(2, 6.5, .3, 0, 7, KNOB_TOP)],
+    }),
+    light: () => ({
+        print: block('small', () => [circle(5.1)], null, () => Array.from({ length: 12 }, (_, i) => i * Math.PI / 6)
+            .flatMap(a => [path(capsule(1.8, 8.6, 9.7, 0, a)), path(capsule(1.8, 12.6, 14.2, 0, a))])),
+        glow: [rod(4.9, UNDER - 2, TALL + 1), new THREE.SphereGeometry(4.9, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).translate(0, 0, TALL + 1)],
+    }),
+    blank: () => ({
+        print: block('small', undefined, null, () => [0, 1, 2, 3].map(i => path(capsule(2.4, 4.05, 11.15, 0, i * Math.PI / 2)))),
+    }),
 };
 
+function push(x, y) { return [rod(7, TALL, TALL + 1.5, x, y), rod(5, TALL, TALL + 4, x, y)]; }
+
 const KNOB_TOP = TALL + 15;
-function knob() {
-    const parts = [rod(16, TALL + 1, KNOB_TOP, 0, 5, 15.4)];
-    for (let i = 0; i < 24; i++) parts.push(box(1.4, 1, 10, 0, 16, TALL + 7).rotateZ(i * Math.PI / 12).translate(0, 5, 0));
+function knob(r, y) {
+    const parts = [rod(r, TALL + 1, KNOB_TOP, 0, y, r - .6)], n = Math.round(r * 1.5);
+    for (let i = 0; i < n; i++) parts.push(box(1.4, 1, 10, 0, r, TALL + 7).rotateZ(i * Math.PI * 2 / n).translate(0, y, 0));
     return parts;
 }
 
@@ -168,7 +221,7 @@ function trayGeometry(cols, rows) {
     const brass = [];
     for (let i = 0; i < cols * rows; i++) {
         const { x, y } = bayCentre(i, cols, rows);
-        for (const [sx, sy] of screws) {
+        for (const [sx, sy] of BLOCKS.full.screws) {
             parts.push(slab(roundedRect(11, 11, 5), 2.4, SEAT).translate(x + sx * 33.6 / 34, y + sy * 33.6 / 34, 0));
             brass.push(slab(circle(2, x + sx, y + sy, THREE.Shape), SEAT - .1, SEAT + .05, [circle(1.2, x + sx, y + sy)], 8));
         }
@@ -178,8 +231,23 @@ function trayGeometry(cols, rows) {
     return { print: merge(parts), dark: merge(dark), brass: merge(brass) };
 }
 
+// The post that small tops share, in the middle of a slot.
+const postGeometry = () => ({
+    print: slab(roundedRect(26, 26, 4), 2.4, SEAT),
+    brass: merge(corners(6).map(([x, y]) => slab(circle(2, x, y, THREE.Shape), SEAT - .1, SEAT + .05, [circle(1.2, x, y)], 8))),
+});
+
 function bayCentre(i, cols, rows) {
     return { x: (i % cols - (cols - 1) / 2) * PITCH, y: ((rows - 1) / 2 - Math.floor(i / cols)) * PITCH };
+}
+
+// The middle of a region, and how far its block is turned so its screws meet the base and post.
+function spot({ cell, size }, { cols, rows }) {
+    const { x, y } = bayCentre(cell >> 2, cols, rows), q = cell % 4;
+    if (size === 'full') return { x, y, turn: 0 };
+    const back = q < 2 ? 1 : -1;
+    if (size === 'half') return { x, y: y + back * 20, turn: back > 0 ? 0 : Math.PI };
+    return { x: x + (q % 2 ? 20 : -20), y: y + back * 20, turn: [1, 0, 2, 3][q] * Math.PI / 2 };
 }
 
 // ---------- Scene ----------
@@ -228,40 +296,55 @@ export function createStage(host, actions) {
     const steel = new THREE.MeshStandardMaterial({ color: '#c3c6c8', roughness: .35, metalness: .35 });
     const brass = new THREE.MeshStandardMaterial({ color: '#c79a3e', roughness: .4, metalness: .3 });
 
+    const unlit = new THREE.MeshStandardMaterial({ color: '#5b5a57', roughness: .6 });
+    const glow = new THREE.MeshBasicMaterial({ color: '#fff3cf' });
+
     const cache = {};
     function makeTop(type, colour) {
         const parts = cache[type] ||= Object.fromEntries(Object.entries(build[type]()).map(([k, list]) => [k, merge(list)]));
-        const top = new THREE.Group();
-        const mesh = (geometry, material) => {
+        const top = new THREE.Group(), level = new THREE.Group();
+        top.add(level);                         // stays facing the front when the block is turned
+        const mesh = (geometry, material, to = level) => {
             const m = new THREE.Mesh(geometry, material);
             m.castShadow = m.receiveShadow = true;
-            top.add(m);
+            to.add(m);
             return m;
         };
-        mesh(parts.print, plastic[colour]);
-        mesh(screwHeads, steel);
+        mesh(parts.print, plastic[colour], top);
+        mesh(screwHeads[TOPS[type].size], steel, top);
         if (parts.dark) mesh(parts.dark, dark);
         if (parts.buttons) mesh(parts.buttons, colour === 'coral' || colour === 'red' ? plastic.bone : plastic.coral);
         if (parts.glass) mesh(parts.glass, glass);
+        if (parts.unlit) mesh(parts.unlit, unlit);
+        if (parts.glow) mesh(parts.glow, glow).castShadow = false;
         if (parts.bone) mesh(parts.bone, colour === 'bone' ? plastic.ink : plastic.bone);
         if (parts.spin) { const s = mesh(parts.spin, plastic.bone); s.position.z = 13; top.userData.spin = s; }
         top.userData.key = `${type}.${colour}`;
+        top.userData.size = TOPS[type].size;
+        // A solid block to grab, so a click between the fan's slats still counts.
+        mesh(grips[TOPS[type].size], dark, top).visible = false;
         return top;
     }
-    const screwHeads = merge(screws.map(([x, y]) => rod(2.8, 5, 8, x, y)));
+    const sizes = make => Object.fromEntries(Object.entries(BLOCKS).map(([size, b]) => [size, make(b)]));
+    const grips = sizes(b => box(b.w, b.d, TALL, 0, 0, TALL / 2));
+    const turnTo = (mesh, angle) => { mesh.rotation.z = angle; mesh.children[0].rotation.z = -angle; };
+    const screwHeads = sizes(b => merge(b.screws.map(([x, y]) => rod(2.8, 5, 8, x, y))));
 
-    // Outline for the selected bay, and a filled marker for the bay under a drag.
-    const frame = new THREE.Mesh(slab(roundedRect(84, 84, 8), 0, .8, [roundedRect(80, 80, 6, THREE.Path)]), new THREE.MeshBasicMaterial({ color: '#2f5bea' }));
-    const target = new THREE.Mesh(slab(roundedRect(78, 78, 6), 0, .5), new THREE.MeshBasicMaterial({ color: '#2f5bea', transparent: true, opacity: .55 }));
+    // Outline for the selected space, and a filled marker for the space under a drag.
+    const frames = sizes(b => slab(roundedRect(b.w + 4, b.d + 4, 8), 0, .8, [roundedRect(b.w + .5, b.d + .5, 6, THREE.Path)]));
+    const targets = sizes(b => slab(roundedRect(b.w - 1.5, b.d - 1.5, 6), 0, .5));
+    const frame = new THREE.Mesh(frames.full, new THREE.MeshBasicMaterial({ color: '#2f5bea' }));
+    const target = new THREE.Mesh(targets.full, new THREE.MeshBasicMaterial({ color: '#2f5bea', transparent: true, opacity: .55 }));
     target.visible = false;
-    board.add(frame, target);
+    const posts = new THREE.Group(), post = postGeometry();
+    board.add(frame, target, posts);
 
     let tray = null, traySizeKey = '', tops = [], state = null, size = null;
     const moving = new Set();
 
     function update(next, selected) {
-        const key = `${next.cols}x${next.rows}`;
-        if (key !== traySizeKey) {
+        const grid = `${next.cols}x${next.rows}`;
+        if (grid !== traySizeKey) {
             tray?.children.forEach(m => m.geometry.dispose());
             tray?.removeFromParent();
             const g = trayGeometry(next.cols, next.rows);
@@ -270,40 +353,48 @@ export function createStage(host, actions) {
             tray.children.forEach(m => { m.castShadow = m.receiveShadow = true; });
             board.add(tray);
             const first = !traySizeKey;
-            traySizeKey = key;
+            traySizeKey = grid;
             size = next;
             aim(first);
         }
         size = next;
         tray.children[0].material = plastic[next.base];
 
+        posts.clear();
+        for (let slot = 0; slot < next.cols * next.rows; slot++) {
+            if (!slotTops(next, slot).some(t => TOPS[t.type].size !== 'full')) continue;
+            const { x, y } = bayCentre(slot, next.cols, next.rows);
+            const parts = [new THREE.Mesh(post.print, plastic[next.base]), new THREE.Mesh(post.brass, brass)];
+            parts.forEach(m => { m.position.set(x, y, 0); m.castShadow = m.receiveShadow = true; });
+            posts.add(...parts);
+        }
+
         // Reuse a matching top where there is one, so swaps slide instead of blinking.
-        const old = tops.map((mesh, i) => mesh && { mesh, i }).filter(Boolean);
-        const take = (key, i, exact) => {
-            const at = old.findIndex(o => o.mesh.userData.key === key && (!exact || o.i === i));
-            return at < 0 ? null : old.splice(at, 1)[0].mesh;
-        };
-        const keys = next.bays.map(b => b && `${b.type}.${b.colour}`);
-        const found = keys.map((k, i) => k && take(k, i, true));
-        tops = next.bays.map((bay, i) => {
-            if (!bay) return null;
-            const { x, y } = bayCentre(i, next.cols, next.rows);
-            let mesh = found[i] || take(keys[i], i, false);
+        const old = [...tops], before = [...tops];
+        const take = test => { const i = old.findIndex(test); return i < 0 ? null : old.splice(i, 1)[0]; };
+        const key = t => `${t.type}.${t.colour}`;
+        const same = next.tops.map(t => take(m => m.userData.key === key(t) && m.userData.cell === t.cell));
+        tops = next.tops.map((t, i) => {
+            const { x, y, turn } = spot({ cell: t.cell, size: TOPS[t.type].size }, next);
+            let mesh = same[i] || take(m => m.userData.key === key(t));
             if (!mesh) {
-                mesh = makeTop(bay.type, bay.colour);
+                mesh = makeTop(t.type, t.colour);
                 // Recolouring stays put; a new top drops in.
-                const recolour = state && tops[i]?.userData.key.split('.')[0] === bay.type;
+                const recolour = before.some(m => m.userData.cell === t.cell && m.userData.key.split('.')[0] === t.type);
                 mesh.position.set(x, y, SEAT + (state && !recolour ? 45 : 0));
                 board.add(mesh);
             }
+            turnTo(mesh, turn);
+            mesh.userData.cell = t.cell;
             mesh.userData.to = new THREE.Vector3(x, y, SEAT);
             moving.add(mesh);
             return mesh;
         });
-        old.forEach(o => { o.mesh.removeFromParent(); moving.delete(o.mesh); });
+        old.forEach(m => { m.removeFromParent(); moving.delete(m); });
 
-        const { x, y } = bayCentre(selected, next.cols, next.rows);
-        frame.position.set(x, y, next.bays[selected] ? SEAT + TALL + 1 : SEAT + 3.2);
+        const region = regionAt(next, selected), { x, y } = spot(region, next);
+        frame.geometry = frames[region.size];
+        frame.position.set(x, y, region.top ? SEAT + TALL + 1 : SEAT + 3.2);
         state = next;
         wake();
     }
@@ -348,24 +439,26 @@ export function createStage(host, actions) {
         const p = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -height - FEET), hit);
         return p && { x: p.x, y: -p.z };
     }
-    function bayAt(x, y) {
+    function cellAt(x, y) {
         const p = onLevel(x, y, SEAT + TALL);
         if (!p) return -1;
-        const c = Math.floor(p.x / PITCH + size.cols / 2), r = Math.floor(size.rows / 2 - p.y / PITCH);
-        return c >= 0 && c < size.cols && r >= 0 && r < size.rows ? r * size.cols + c : -1;
+        const c = Math.floor(p.x / PITCH * 2 + size.cols), r = Math.floor(size.rows - p.y / PITCH * 2);
+        if (c < 0 || c >= size.cols * 2 || r < 0 || r >= size.rows * 2) return -1;
+        return ((r >> 1) * size.cols + (c >> 1)) * 4 + (r & 1) * 2 + (c & 1);
     }
-    function mark(bay) {
-        target.visible = bay >= 0;
-        if (bay < 0) return;
-        const { x, y } = bayCentre(bay, size.cols, size.rows);
-        target.position.set(x, y, state.bays[bay] ? SEAT + TALL + 1 : SEAT + 3.5);
+    function mark(cell, topSize) {
+        target.visible = cell >= 0;
+        if (cell < 0) return;
+        const to = snap(topSize, cell), { x, y } = spot({ cell: to, size: topSize }, size);
+        target.geometry = targets[topSize];
+        target.position.set(x, y, regionAt(state, cell).top ? SEAT + TALL + 1 : SEAT + 3.5);
     }
     function carry(mesh, x, y) {
         const p = onLevel(x, y, SEAT + TALL);
         if (!p) return false;
         mesh.position.set(p.x, p.y, SEAT + 32);
         moving.delete(mesh);
-        mark(bayAt(x, y));
+        mark(cellAt(x, y), mesh.userData.size);
         wake();
         return true;
     }
@@ -374,10 +467,10 @@ export function createStage(host, actions) {
     canvas.addEventListener('pointerdown', e => {
         if (e.button || !e.isPrimary) return;
         castFrom(e.clientX, e.clientY);
-        const first = ray.intersectObjects([...tops.filter(Boolean), tray])[0];
-        const bay = first ? tops.findIndex(t => t && t === first.object.parent) : -1;
-        held = { bay, x: e.clientX, y: e.clientY, moved: false };
-        if (bay < 0) return;
+        const first = ray.intersectObjects([...tops, tray, posts])[0];
+        const top = tops.find(t => t === first?.object.parent || t === first?.object.parent.parent);
+        held = { top, x: e.clientX, y: e.clientY, moved: false };
+        if (!top) return;
         controls.enabled = false;               // a drag on a top moves it, anywhere else turns the view
         canvas.setPointerCapture(e.pointerId);
     }, { capture: true });
@@ -386,22 +479,22 @@ export function createStage(host, actions) {
         if (!held.moved && Math.hypot(e.clientX - held.x, e.clientY - held.y) < 6) return;
         held.moved = true;
         canvas.classList.add('dragging');
-        if (held.bay >= 0) carry(tops[held.bay], e.clientX, e.clientY);
+        if (held.top) carry(held.top, e.clientX, e.clientY);
     });
     function release(e) {
         if (!held || !e.isPrimary) return;
-        const { bay, moved } = held;
+        const { top, moved } = held;
         held = null;
         controls.enabled = true;
         target.visible = false;
         canvas.classList.remove('dragging');
-        const over = bayAt(e.clientX, e.clientY);
-        if (e.type === 'pointercancel') { if (bay >= 0) moving.add(tops[bay]); }
-        else if (!moved) { if (bay >= 0 || over >= 0) actions.select(bay >= 0 ? bay : over); }
-        else if (bay >= 0) {
-            moving.add(tops[bay]);
-            if (over < 0) actions.remove(bay);
-            else actions.move(bay, over);
+        const over = cellAt(e.clientX, e.clientY);
+        if (top) moving.add(top);               // settles back unless something below moves it
+        if (e.type === 'pointercancel') { wake(); return; }
+        if (!moved) { if (top || over >= 0) actions.select(top ? top.userData.cell : over); }
+        else if (top) {
+            if (over < 0) actions.remove(top.userData.cell);
+            else actions.move(top.userData.cell, over);
         }
         wake();
     }
@@ -446,7 +539,7 @@ export function createStage(host, actions) {
     controls.addEventListener('change', wake);
 
     return {
-        update, preview, endPreview, bayAt,
+        update, preview, endPreview, cellAt,
         recentre: () => aim(true),
         picture() {
             frame.visible = false;

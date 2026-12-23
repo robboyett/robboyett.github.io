@@ -15,36 +15,37 @@ export const COLOURS = {
 };
 
 const ring = (r, w = 2) => `<circle cx="40" cy="40" r="${r}" fill="none" stroke="currentColor" stroke-width="${w}"/>`;
+const dot = (x, y, r, more = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor"${more}/>`;
+const each = (n, draw) => Array.from({ length: n }, (_, i) => draw(i)).join('');
 
-function bars() {
-    let s = '';
-    for (let x = -21; x <= 21; x += 6) {
-        const h = Math.sqrt(25 * 25 - x * x);
-        s += `<rect x="${40 + x - 1.5}" y="${40 - h}" width="3" height="${2 * h}" fill="currentColor"/>`;
-    }
-    return s;
-}
-function dots() {
-    let s = '';
-    for (let row = 0; row < 5; row++)
-        for (let i = 0; i <= row; i++)
-            s += `<circle cx="${40 + (i - row / 2) * 10}" cy="${20 + row * 9.5}" r="2.9" fill="currentColor"/>`;
-    return s;
-}
-function dashes() {
-    let s = '';
-    for (let a = 0; a < 360; a += 15)
-        s += `<line x1="40" y1="25" x2="40" y2="11" transform="rotate(${a} 40 40)" stroke="currentColor" stroke-width="2" stroke-dasharray="3 1.6"/>`;
-    return s;
+const bars = each(8, i => {
+    const x = -21 + i * 6, h = Math.sqrt(25 * 25 - x * x);
+    return `<rect x="${40 + x - 1.5}" y="${40 - h}" width="3" height="${2 * h}" fill="currentColor"/>`;
+});
+const triangle = each(5, row => each(row + 1, i => dot(40 + (i - row / 2) * 10, 20 + row * 9.5, 2.9)));
+const rays = (n, from, to, y = 40, first = 0, step = 360 / n, width = 2, dash = '') => each(n, i =>
+    `<line x1="40" y1="${y - from}" x2="40" y2="${y - to}" transform="rotate(${first + i * step} 40 ${y})" stroke="currentColor" stroke-width="${width}"${dash}/>`);
+const lights = each(8, y => each(8, x => dot(15.5 + x * 7, 15.5 + y * 7, 2.5, lit(x, y) ? '' : ' opacity=".28"')));
+
+const svg = (inner, w = 80) => `<svg viewBox="0 0 ${w} 80" aria-hidden="true">${inner}</svg>`;
+
+// The LED grid's picture, row by row from the back.
+export function lit(x, y) {
+    return '........ .##..##. .##..##. ........ .#....#. .##..##. ..####.. ........'.split(' ')[y][x] === '#';
 }
 
-const svg = inner => `<svg viewBox="0 0 80 80" aria-hidden="true">${inner}</svg>`;
-
+// Sizes: full fills a slot, half fills half of one, small fills a quarter.
 export const TOPS = {
-    fan:      { name: 'Fan',      colour: 'green',  icon: svg(bars()) },
-    camera:   { name: 'Camera',   colour: 'coral',  icon: svg(ring(25) + ring(17) + '<circle cx="40" cy="40" r="7" fill="currentColor"/>') },
-    speaker:  { name: 'Speaker',  colour: 'blue',   icon: svg(dots()) },
-    controls: { name: 'Controls', colour: 'yellow', icon: svg(dashes()) },
+    fan:      { name: 'Fan',      size: 'full',  colour: 'green',  icon: svg(bars) },
+    camera:   { name: 'Camera',   size: 'full',  colour: 'coral',  icon: svg(ring(25) + ring(17) + dot(40, 40, 7)) },
+    speaker:  { name: 'Speaker',  size: 'full',  colour: 'blue',   icon: svg(triangle) },
+    controls: { name: 'Controls', size: 'full',  colour: 'yellow', icon: svg(rays(19, 11, 21, 33, -135, 15, 2, ' stroke-dasharray="4 2"') + dot(24, 64, 4) + dot(40, 64, 4) + dot(56, 64, 4)) },
+    leds:     { name: 'LED grid', size: 'full',  colour: 'coral',  icon: svg(lights) },
+    screen:   { name: 'Screen',   size: 'half',  colour: 'yellow', icon: svg('<rect x="34" y="20" width="92" height="40" rx="7" fill="none" stroke="currentColor" stroke-width="3"/><rect x="48" y="31" width="64" height="18" fill="currentColor"/>', 160) },
+    button:   { name: 'Button',   size: 'small', colour: 'green',  icon: svg(ring(27, 4) + dot(40, 40, 16)) },
+    dial:     { name: 'Dial',     size: 'small', colour: 'cream',  icon: svg(ring(17, 4) + rays(1, 5, 17, 40, 40, 0, 4) + rays(16, 24, 31, 40, 0, 22.5, 3)) },
+    light:    { name: 'Light',    size: 'small', colour: 'red',    icon: svg(dot(40, 40, 11) + rays(12, 17, 31, 40, 0, 30, 4, ' stroke-dasharray="5 3"')) },
+    blank:    { name: 'Blank',    size: 'small', colour: 'blue',   icon: svg(rays(4, 8, 28, 40, 0, 90, 5)) },
 };
 
 export const traySize = n => n * PITCH - GAP;
