@@ -153,18 +153,23 @@ function knob() {
 function trayGeometry(cols, rows) {
     const w = traySize(cols), d = traySize(rows);
     const parts = [
-        slab(roundedRect(w, d, 10), 0, 2.4),
-        slab(roundedRect(w, d, 10), 2.4, 14, [roundedRect(w - 7.6, d - 7.6, 6.2, THREE.Path)]),
+        slab(roundedRect(w, d, CORNER), 0, 2.4),
+        slab(roundedRect(w, d, CORNER), 2.4, SEAT, [roundedRect(w - 7.6, d - 7.6, 2.2, THREE.Path)]),
     ];
-    const dark = [box(16, 4, 10.6, (cols - 1) * PITCH / 2, d / 2 - 1.9, 8.75)];      // cable notch
+    // Tabs that stand up inside the tops' outer walls to line them up.
+    for (const side of [-1, 1]) {
+        for (let i = 0; i < cols * 2; i++) parts.push(box(14, 2, 10.6, (i - cols + .5) * PITCH / 2, side * (d / 2 - 4.25), 7.7));
+        for (let i = 0; i < rows * 2; i++) parts.push(box(2, 14, 10.6, side * (w / 2 - 4.25), (i - rows + .5) * PITCH / 2, 7.7));
+    }
+    const dark = [box(16, 4, 6.6, (cols - 1) * PITCH / 2, d / 2 - 1.9, 6.75)];      // cable notch
     for (const x of [-1, 1]) for (const y of [-1, 1]) dark.push(rod(6, -FEET, .2, x * (w / 2 - 13), y * (d / 2 - 13)));
-    for (let c = 0; c < cols; c++) for (let i = 0; i < 10; i++) for (const z of [4.3, 8.1])
+    for (let c = 0; c < cols; c++) for (let i = 0; i < 10; i++) for (const z of [3.8, 7.4])
         dark.push(new THREE.CircleGeometry(1.3, 16).rotateX(Math.PI / 2).translate((c - (cols - 1) / 2) * PITCH + (i - 4.5) * 5, -d / 2 - .05, z));
     const brass = [];
     for (let i = 0; i < cols * rows; i++) {
         const { x, y } = bayCentre(i, cols, rows);
         for (const [sx, sy] of screws) {
-            parts.push(box(13, 13, SEAT - 2.4, x + sx * 34.6 / 34, y + sy * 34.6 / 34, (SEAT + 2.4) / 2));
+            parts.push(slab(roundedRect(11, 11, 5), 2.4, SEAT).translate(x + sx * 33.6 / 34, y + sy * 33.6 / 34, 0));
             brass.push(slab(circle(2, x + sx, y + sy, THREE.Shape), SEAT - .1, SEAT + .05, [circle(1.2, x + sx, y + sy)], 8));
         }
         for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++)
@@ -298,7 +303,7 @@ export function createStage(host, actions) {
         old.forEach(o => { o.mesh.removeFromParent(); moving.delete(o.mesh); });
 
         const { x, y } = bayCentre(selected, next.cols, next.rows);
-        frame.position.set(x, y, next.bays[selected] ? SEAT + TALL + 1 : 14.2);
+        frame.position.set(x, y, next.bays[selected] ? SEAT + TALL + 1 : SEAT + 3.2);
         state = next;
         wake();
     }
@@ -353,7 +358,7 @@ export function createStage(host, actions) {
         target.visible = bay >= 0;
         if (bay < 0) return;
         const { x, y } = bayCentre(bay, size.cols, size.rows);
-        target.position.set(x, y, state.bays[bay] ? SEAT + TALL + 1 : 14.5);
+        target.position.set(x, y, state.bays[bay] ? SEAT + TALL + 1 : SEAT + 3.5);
     }
     function carry(mesh, x, y) {
         const p = onLevel(x, y, SEAT + TALL);

@@ -1,7 +1,7 @@
 // The kit: sizes in mm, matching the printable parts.
 export const PITCH = 80;
-export const RIM = 4;            // tray wall outside the bays, each side
-export const MAX = 3;            // 3 bays = 248 mm, the most a 256 mm printer bed takes
+export const GAP = 0.5;          // between tops; the base stops flush with their outer sides
+export const MAX = 3;            // 3 bays = 239.5 mm, the most a 256 mm printer bed takes
 
 export const COLOURS = {
     green:  { name: 'Green',  hex: '#37b24d' },
@@ -47,4 +47,4 @@ export const TOPS = {
     controls: { name: 'Controls', colour: 'yellow', icon: svg(dashes()) },
 };
 
-export const traySize = n => n * PITCH + 2 * RIM;
+export const traySize = n => n * PITCH - GAP;
