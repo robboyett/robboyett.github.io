@@ -4,7 +4,7 @@
 //   2 | 3   front
 // A cell is one quarter of one slot: slot * 4 + quarter. A full top covers four
 // cells, a half top covers the back or front pair, and a small top covers one.
-import { TOPS, COLOURS, MAX } from './kit.js';
+import { TOPS, STYLES, COLOURS, MAX, withStyle } from './kit.js';
 
 const SPAN = { full: [0, 1, 2, 3], half: [0, 1], small: [0] };
 
@@ -73,10 +73,10 @@ const shift = (group, from, to) => group.map(t => ({ ...t, cell: t.cell + (to - 
 
 // ---------- The link ----------
 // 2x1/bone/fan.green/screen.yellow.0+dial.cream.2+button.green.3 : slots in order, back row
-// first, - for empty. The last number is the quarter; a full top needs none.
+// first, - for empty. The number is the quarter; a full top needs none. A style can follow it.
 export function write(state) {
     const slots = Array.from({ length: state.cols * state.rows }, (_, slot) => slotTops(state, slot).map(t =>
-        `${t.type}.${t.colour}` + (TOPS[t.type].size === 'full' ? '' : `.${t.cell % 4}`)).join('+') || '-');
+        `${t.type}.${t.colour}` + (TOPS[t.type].size === 'full' ? '' : `.${t.cell % 4}`) + (t.style ? `.${t.style}` : '')).join('+') || '-');
     return [`${state.cols}x${state.rows}`, state.base, ...slots].join('/');
 }
 export function read(text) {
@@ -86,10 +86,13 @@ export function read(text) {
     let state = { cols: +m[1], rows: +m[2], base, tops: [] };
     slots.slice(0, state.cols * state.rows).forEach((group, slot) => {
         for (const text of group.split('+')) {
-            const [type, colour, quarter = '0'] = text.split('.');
+            const [type, colour, quarter = '0', style] = text.split('.');
             if (!Object.hasOwn(TOPS, type) || !Object.hasOwn(COLOURS, colour) || !/^[0-3]$/.test(quarter)) continue;
             const { size } = TOPS[type], cell = snap(size, slot * 4 + +quarter);
-            if (!overlapping(state, size, cell).length) state = place(state, type, colour, cell).state;
+            if (overlapping(state, size, cell).length) continue;
+            const { tops } = place(state, type, colour, cell).state;
+            const styled = STYLES[type] && Object.hasOwn(STYLES[type], style);
+            state = { ...state, tops: styled ? tops.map(t => t.cell === cell ? withStyle(t, style) : t) : tops };
         }
     });
     return state;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { COLOURS, PITCH, TOPS, lit, traySize } from './kit.js';
+import { COLOURS, PITCH, TOPS, boneOn, coralOn, lit, styleOf, traySize } from './kit.js';
 import { regionAt, slotTops, snap } from './layout.js';
 
 // Everything inside `board` uses the printable kit's axes: mm, Z up, front towards -Y.
@@ -178,7 +178,7 @@ const build = {
             glow: wave.map((h, i) => box(1.1, h, .1, (i - 5.5) * 1.8, 0, UNDER + .6)),
         };
     },
-    button: () => ({ print: block('small', () => [circle(6.1)], ringed('small', [[15, 13.2], [11.4, 10]], 6.1)), buttons: push(0, 0) }),
+    button: style => buttons[style](),
     dial: () => ({
         print: block('small', undefined, null, () => Array.from({ length: 24 }, (_, i) => path(capsule(1.6, 13.8, 14.5, 0, i * Math.PI / 12)))),
         bone: knob(12, 0),
@@ -192,6 +192,55 @@ const build = {
     blank: () => ({
         print: block('small', undefined, null, () => [0, 1, 2, 3].map(i => path(capsule(2.4, 4.05, 11.15, 0, i * Math.PI / 2)))),
     }),
+};
+
+const DEG = Math.PI / 180;
+// A curved groove, centred on an angle.
+function arc(r0, r1, middle, half) {
+    const at = (r, a) => new THREE.Vector2(Math.cos(a * DEG) * r, Math.sin(a * DEG) * r), points = [];
+    for (let i = -8; i <= 8; i++) points.push(at(r1, middle + half * i / 8));
+    for (let i = 8; i >= -8; i--) points.push(at(r0, middle + half * i / 8));
+    return path(points);
+}
+const lathe = points => new THREE.LatheGeometry(points.map(([r, z]) => new THREE.Vector2(r, z)), 48).rotateX(Math.PI / 2).translate(0, 0, TALL);
+
+const buttons = {
+    round: () => ({ print: block('small', () => [circle(6.1)], ringed('small', [[15, 13.2], [11.4, 10]], 6.1)), buttons: push(0, 0) }),
+    arcade: () => ({
+        print: block('small', () => [circle(12)], null, () => [135, -45].flatMap(a => [arc(15.6, 17.2, a, 20), arc(19, 20.6, a, 12)])),
+        buttons: [
+            lathe([[13.8, 0], [13.8, 1.2], [13.3, 2.2], [12.2, 2.6], [10.5, 2.6], [10.5, 1]]),
+            lathe([[10.5, 1], [9.8, 1]]),
+            lathe([[9.8, 1], [9.8, 4.7], [9.5, 5.4], [8.8, 5.6], [0, 5.6]]),
+        ],
+    }),
+    key() {
+        const cap = slab(roundedRect(18, 18, 2), TALL + 5.2, TALL + 13.6), p = cap.attributes.position;
+        for (let i = 0; i < p.count; i++) if (p.getZ(i) > TALL + 9) p.setXY(i, p.getX(i) * 14 / 18, p.getY(i) * 14 / 18);
+        cap.computeVertexNormals();
+        const b = BLOCKS.small, bars = [0, 1, 2, 3].map(i => path(capsule(1.6, -7, 7, 14, i * Math.PI / 2)));
+        const square = () => roundedRect(14, 14, .3, THREE.Path);
+        return {
+            print: block('small', () => [square()], [
+                slab(combed(b, b.reach), GROOVE, TALL, [...screwHoles(b), roundedRect(22.6, 22.6, 4, THREE.Path), ...bars]),
+                slab(roundedRect(19.8, 19.8, 2.6), GROOVE, TALL, [square()]),
+            ]),
+            dark: [box(15.6, 15.6, 1, 0, 0, TALL + .5), box(12, 12, 5, 0, 0, TALL + 3.5)],
+            bone: [cap],
+        };
+    },
+    toggle() {
+        const lean = g => g.rotateX(-12 * DEG).translate(0, 0, TALL + 4);
+        return {
+            print: [
+                ...block('small', () => [circle(3.25)], null, () => [arc(13.2, 15, 0, 37), arc(13.2, 15, 180, 37), circle(2.6, 0, 11), circle(3, 0, -11)]),
+                slab(circle(1.6, 0, -11, THREE.Shape), GROOVE, TALL),
+            ],
+            steel: [new THREE.CylinderGeometry(4.62, 4.62, 2, 6).rotateX(Math.PI / 2).translate(0, 0, TALL + 1), rod(2.95, TALL, TALL + 5.5), lean(rod(1.4, 0, 4))],
+            buttons: [lean(rod(2.5, 2.7, 11)), lean(new THREE.SphereGeometry(2.5, 24, 12).scale(1, 1, .7).translate(0, 0, 11))],
+            turns: true,                         // the lever leans towards the dot, whichever way the block faces
+        };
+    },
 };
 
 function push(x, y) { return [rod(7, TALL, TALL + 1.5, x, y), rod(5, TALL, TALL + 4, x, y)]; }
@@ -299,12 +348,14 @@ export function createStage(host, actions) {
     const unlit = new THREE.MeshStandardMaterial({ color: '#5b5a57', roughness: .6 });
     const glow = new THREE.MeshBasicMaterial({ color: '#fff3cf' });
 
+    const keyOf = t => [t.type, t.colour, styleOf(t)].join('.');
     const cache = {};
-    function makeTop(type, colour) {
-        const parts = cache[type] ||= Object.fromEntries(Object.entries(build[type]()).map(([k, list]) => [k, merge(list)]));
+    function makeTop({ type, colour, style }) {
+        const shape = styleOf({ type, style });
+        const parts = cache[type + shape] ||= Object.fromEntries(Object.entries(build[type](shape)).map(([k, v]) => [k, Array.isArray(v) ? merge(v) : v]));
         const top = new THREE.Group(), level = new THREE.Group();
         top.add(level);                         // stays facing the front when the block is turned
-        const mesh = (geometry, material, to = level) => {
+        const mesh = (geometry, material, to = parts.turns ? top : level) => {
             const m = new THREE.Mesh(geometry, material);
             m.castShadow = m.receiveShadow = true;
             to.add(m);
@@ -313,13 +364,14 @@ export function createStage(host, actions) {
         mesh(parts.print, plastic[colour], top);
         mesh(screwHeads[TOPS[type].size], steel, top);
         if (parts.dark) mesh(parts.dark, dark);
-        if (parts.buttons) mesh(parts.buttons, colour === 'coral' || colour === 'red' ? plastic.bone : plastic.coral);
+        if (parts.buttons) mesh(parts.buttons, plastic[coralOn(colour)]);
+        if (parts.steel) mesh(parts.steel, steel);
         if (parts.glass) mesh(parts.glass, glass);
         if (parts.unlit) mesh(parts.unlit, unlit);
         if (parts.glow) mesh(parts.glow, glow).castShadow = false;
-        if (parts.bone) mesh(parts.bone, colour === 'bone' ? plastic.ink : plastic.bone);
+        if (parts.bone) mesh(parts.bone, plastic[boneOn(colour)]);
         if (parts.spin) { const s = mesh(parts.spin, plastic.bone); s.position.z = 13; top.userData.spin = s; }
-        top.userData.key = `${type}.${colour}`;
+        top.userData.key = keyOf({ type, colour, style });
         top.userData.size = TOPS[type].size;
         // A solid block to grab, so a click between the fan's slats still counts.
         mesh(grips[TOPS[type].size], dark, top).visible = false;
@@ -372,14 +424,13 @@ export function createStage(host, actions) {
         // Reuse a matching top where there is one, so swaps slide instead of blinking.
         const old = [...tops], before = [...tops];
         const take = test => { const i = old.findIndex(test); return i < 0 ? null : old.splice(i, 1)[0]; };
-        const key = t => `${t.type}.${t.colour}`;
-        const same = next.tops.map(t => take(m => m.userData.key === key(t) && m.userData.cell === t.cell));
+        const same = next.tops.map(t => take(m => m.userData.key === keyOf(t) && m.userData.cell === t.cell));
         tops = next.tops.map((t, i) => {
             const { x, y, turn } = spot({ cell: t.cell, size: TOPS[t.type].size }, next);
-            let mesh = same[i] || take(m => m.userData.key === key(t));
+            let mesh = same[i] || take(m => m.userData.key === keyOf(t));
             if (!mesh) {
-                mesh = makeTop(t.type, t.colour);
-                // Recolouring stays put; a new top drops in.
+                mesh = makeTop(t);
+                // Changing colour or style stays put; a new top drops in.
                 const recolour = before.some(m => m.userData.cell === t.cell && m.userData.key.split('.')[0] === t.type);
                 mesh.position.set(x, y, SEAT + (state && !recolour ? 45 : 0));
                 board.add(mesh);
@@ -510,7 +561,7 @@ export function createStage(host, actions) {
     }
     function preview(type, colour, x, y) {
         if (!onLevel(x, y, SEAT + TALL)) { endPreview(); return false; }
-        if (!guest) { guest = makeTop(type, colour); board.add(guest); }
+        if (!guest) { guest = makeTop({ type, colour }); board.add(guest); }
         return carry(guest, x, y);
     }
 

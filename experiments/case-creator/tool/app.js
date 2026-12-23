@@ -1,4 +1,4 @@
-import { TOPS, COLOURS, MAX, traySize } from './kit.js';
+import { TOPS, STYLES, COLOURS, MAX, extrasOf, iconOf, nameOf, styleOf, traySize, withStyle } from './kit.js';
 import * as layout from './layout.js';
 
 const $ = id => document.getElementById(id);
@@ -113,12 +113,12 @@ function planButton(region) {
     b.className = size;
     b.dataset.cell = cell;
     b.setAttribute('aria-pressed', cell === selected);
-    b.setAttribute('aria-label', `${where(region)}: ${top ? `${TOPS[top.type].name}, ${COLOURS[top.colour].name}` : 'empty'}`);
+    b.setAttribute('aria-label', `${where(region)}: ${top ? `${nameOf(top)}, ${COLOURS[top.colour].name}` : 'empty'}`);
     if (top) {
         b.classList.add('filled');
         b.style.setProperty('--c', COLOURS[top.colour].hex);
         b.style.color = iconColour(top.colour);
-        b.innerHTML = TOPS[top.type].icon;
+        b.innerHTML = iconOf(top);
     }
     b.onclick = () => actions.select(cell);
     b.onkeydown = e => {
@@ -142,31 +142,49 @@ function renderSelected() {
         el.innerHTML = `<p>${region.size === 'full' ? 'Empty slot' : 'Empty quarter'}</p><p class="hint">Click a ${region.size === 'full' ? '' : 'small '}top to put it here.</p>`;
         return;
     }
-    if (!el.querySelector('.swatches')) {
-        el.innerHTML = '<p></p><div class="swatches"></div><button type="button" class="remove">Remove top</button>';
+    const edit = make => change({ ...state, tops: state.tops.map(t => t.cell === selected ? make(t) : t) });
+    const styles = STYLES[top.type];
+    if (!el.querySelector('.swatches') || !!el.querySelector('.styles') !== !!styles) {
+        el.innerHTML = `<p></p>${styles ? '<div class="styles" role="group" aria-label="Style"></div>' : ''}<div class="swatches"></div><button type="button" class="remove">Remove top</button>`;
         el.querySelector('.remove').onclick = () => { actions.remove(selected); focusSelected(); };
     }
     el.querySelector('p').textContent = `${TOPS[top.type].name} top`;
-    swatches(el.querySelector('.swatches'), top.colour, 'Top colour', colour =>
-        change({ ...state, tops: state.tops.map(t => t.cell === selected ? { ...t, colour } : t) }));
+    swatches(el.querySelector('.swatches'), top.colour, 'Top colour', colour => edit(t => ({ ...t, colour })));
+    if (styles) renderStyles(el.querySelector('.styles'), top, style => edit(t => withStyle(t, style)));
+}
+
+function renderStyles(el, top, pick) {
+    const focused = el.contains(document.activeElement) ? document.activeElement.dataset.style : null;
+    el.replaceChildren(...Object.entries(STYLES[top.type]).map(([id, { name, icon }]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.style = id;
+        b.setAttribute('aria-pressed', id === styleOf(top));
+        b.innerHTML = `${icon}<span>${name}</span>`;
+        b.onclick = () => pick(id);
+        return b;
+    }));
+    if (focused) el.querySelector(`[data-style="${focused}"]`).focus();
 }
 
 // Slots with smaller tops need a printed post in the middle to screw them to.
 const splitSlots = () => new Set(state.tops.filter(t => TOPS[t.type].size !== 'full').map(t => t.cell >> 2)).size;
 
 function printList() {
-    const counts = new Map();
-    for (const top of state.tops) {
-        const key = `${top.type}.${top.colour}`;
-        counts.set(key, (counts.get(key) || 0) + 1);
-    }
+    const count = parts => {
+        const lines = new Map();
+        for (const { text, colour } of parts) {
+            const key = `${text}/${colour}`;
+            lines.set(key, { text, colour, count: (lines.get(key)?.count || 0) + 1 });
+        }
+        return [...lines.values()];
+    };
+    const order = Object.keys(TOPS);
+    const tops = [...state.tops].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
     const lines = [{ colour: state.base, text: `Base, ${traySize(state.cols)} × ${traySize(state.rows)} mm`, count: 1 }];
     if (splitSlots()) lines.push({ colour: state.base, text: 'Centre post', count: splitSlots() });
-    const order = Object.keys(TOPS);
-    for (const [key, count] of [...counts].sort(([a], [b]) => order.indexOf(a.split('.')[0]) - order.indexOf(b.split('.')[0]))) {
-        const [type, colour] = key.split('.');
-        lines.push({ colour, text: `${TOPS[type].name} top`, count });
-    }
+    lines.push(...count(tops.map(t => ({ text: nameOf(t).replace(/^([^,]+)/, '$1 top'), colour: t.colour }))));
+    lines.push(...count(tops.flatMap(extrasOf)));
     return lines;
 }
 
@@ -290,7 +308,10 @@ $('shuffle').onclick = () => {
     const mixes = [['full'], ['full'], ['half', , 'small', 'small'], ['small', 'small', 'half'], ['small', 'small', 'small', 'small']];
     const tops = [];
     for (let slot = 0; slot < state.cols * state.rows; slot++)
-        pick(mixes).forEach((size, q) => tops.push({ type: pick(sized(size)), colour: pick(colours), cell: slot * 4 + q }));
+        pick(mixes).forEach((size, q) => {
+            const top = { type: pick(sized(size)), colour: pick(colours), cell: slot * 4 + q };
+            tops.push(STYLES[top.type] ? withStyle(top, pick(Object.keys(STYLES[top.type]))) : top);
+        });
     change({ ...state, base, tops });
 };
 $('recentre').onclick = () => stage?.recentre();

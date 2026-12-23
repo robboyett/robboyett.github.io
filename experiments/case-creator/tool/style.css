@@ -70,6 +70,12 @@ button:disabled { opacity: .35; cursor: default; }
 .selected p { margin-bottom: 10px; }
 .selected .remove { margin-top: 10px; text-decoration: underline; text-underline-offset: 3px; }
 
+.styles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; max-width: 220px; margin-bottom: 12px; }
+.styles svg { display: block; width: 100%; background: #2a2a2a; }
+.styles button:hover svg { background: #3c3c3c; }
+.styles button[aria-pressed="true"] svg { background: var(--text); color: #151515; }
+.styles span { display: block; font-size: 12px; padding-top: 4px; }
+
 .swatches { display: flex; flex-wrap: wrap; gap: 2px; }
 .swatches button { width: 32px; height: 32px; background: var(--c); position: relative; }
 .swatches button[aria-pressed="true"]::after {

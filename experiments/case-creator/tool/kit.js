@@ -48,4 +48,33 @@ export const TOPS = {
     blank:    { name: 'Blank',    size: 'small', colour: 'blue',   icon: svg(rays(4, 8, 28, 40, 0, 90, 5)) },
 };
 
+// Styles for tops that offer a choice. The first is the default.
+export const STYLES = {
+    button: {
+        round:  { name: 'Round',  icon: TOPS.button.icon },
+        arcade: { name: 'Arcade', icon: svg(ring(30, 5) + dot(40, 40, 22)) },
+        key:    { name: 'Key',    icon: svg('<rect x="13" y="13" width="54" height="54" rx="9" fill="none" stroke="currentColor" stroke-width="4"/><rect x="23" y="23" width="34" height="34" rx="5" fill="currentColor"/>') },
+        toggle: { name: 'Toggle', icon: svg(ring(12, 4) + '<line x1="40" y1="40" x2="40" y2="17" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>' + '<circle cx="40" cy="65" r="4" fill="none" stroke="currentColor" stroke-width="3"/>') },
+    },
+};
+const defaultStyle = type => STYLES[type] && Object.keys(STYLES[type])[0];
+export const styleOf = top => top.style || defaultStyle(top.type);
+export const iconOf = top => STYLES[top.type]?.[styleOf(top)].icon ?? TOPS[top.type].icon;
+export const nameOf = top => TOPS[top.type].name + (STYLES[top.type] ? `, ${STYLES[top.type][styleOf(top)].name.toLowerCase()}` : '');
+export const withStyle = ({ style, ...top }, next) => next === defaultStyle(top.type) ? top : { ...top, style: next };
+
+// Knobs and buttons are bone and coral, unless that would vanish into the top.
+export const boneOn = colour => colour === 'bone' ? 'ink' : 'bone';
+export const coralOn = colour => colour === 'coral' || colour === 'red' ? 'bone' : 'coral';
+
+// Small printed parts that go with a top.
+export function extrasOf(top) {
+    const style = styleOf(top);
+    if (top.type === 'controls') return [{ text: 'Knob, 32 mm', colour: boneOn(top.colour) }];
+    if (top.type === 'dial') return [{ text: 'Knob, 24 mm', colour: boneOn(top.colour) }];
+    if (style === 'key') return [{ text: 'Keycap', colour: boneOn(top.colour) }];
+    if (style === 'toggle') return [{ text: 'Lever cover', colour: coralOn(top.colour) }];
+    return [];
+}
+
 export const traySize = n => n * PITCH - GAP;
