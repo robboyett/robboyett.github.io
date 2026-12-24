@@ -414,7 +414,7 @@ const remember = {
     set: id => { try { localStorage.setItem('case-printer', id); } catch { /* it just asks again next time */ } },
 };
 $('printer').append(...Object.entries(PRINTERS).map(([id, p]) => new Option(p.name, id)));
-$('printer').value = Object.hasOwn(PRINTERS, remember.get() ?? '') ? remember.get() : 'p1';
+$('printer').value = Object.hasOwn(PRINTERS, remember.get() ?? '') ? remember.get() : 'p3c';
 $('printer').onchange = () => remember.set($('printer').value);
 
 async function save(blob, filename) {
