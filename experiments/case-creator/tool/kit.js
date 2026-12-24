@@ -53,7 +53,7 @@ export const TOPS = {
     speaker:  { name: 'Speaker',  size: 'full',  colour: 'blue', minimal: 'bone',   icon: svg(triangle) },
     controls: { name: 'Controls', size: 'full',  colour: 'yellow', minimal: 'bone', icon: svg(rays(19, 11, 21, 33, -135, 15, 2, ' stroke-dasharray="4 2"') + dot(24, 64, 4) + dot(40, 64, 4) + dot(56, 64, 4)) },
     leds:     { name: 'LED grid', size: 'full',  colour: 'coral', minimal: 'ink',  icon: svg(lights) },
-    plate:    { name: 'Blank',    title: 'Large blank', size: 'full', colour: 'cream', minimal: 'ink', icon: svg(mark(LOGO.full, 1.02)) },
+    plate:    { name: 'Blank',    title: 'Large blank', size: 'full', colour: 'cream', minimal: 'ink', icon: svg(mark(LOGO.full, 2.04)) },
     stick:    { name: 'StickC+',  title: 'M5StickC Plus', size: 'full', colour: 'blue', minimal: 'bone', icon: svg(frame(10, 24, 60, 32, 6, 3) + filled(18, 31, 29, 18) + dot(58, 40, 5.5)) },
     screen:   { name: 'Screen',   size: 'half',  colour: 'yellow', minimal: 'ink', icon: svg('<rect x="34" y="20" width="92" height="40" rx="7" fill="none" stroke="currentColor" stroke-width="3"/><rect x="48" y="31" width="64" height="18" fill="currentColor"/>', 160) },
     atom:     { name: 'Atom S3',  title: 'M5 Atom S3', size: 'half', colour: 'green', minimal: 'bone', icon: svg(frame(56, 16, 48, 48, 8, 4) + filled(66, 26, 28, 28, 2), 160) },
