@@ -1,13 +1,14 @@
-import { TOPS, STYLES, COLOURS, LOOKS, MAX, extrasOf, iconOf, nameOf, startColour, styleOf, traySize, turnedBlank, withLook, withStyle } from './kit.js';
+import { TOPS, STYLES, COLOURS, LOOKS, MAX, iconOf, nameOf, printsOf, startColour, styleOf, traySize, withLook, withStyle } from './kit.js';
 import * as layout from './layout.js';
+import { PRINTERS } from './printers.js';
 
 const $ = id => document.getElementById(id);
-const START = '2x2/bone/fan.green/leds.coral/screen.yellow.0+dial.cream.2+button.green.3/controls.yellow';
+const START = '2x2/bone.b8/fan.green/leds.coral/screen.yellow.0+dial.cream.2+button.green.3/controls.yellow';
 
 // ---------- State ----------
 // { cols, rows, gaps, ports, base, look, bevel, tops: [{ type, colour, cell, look, style }] }.
 // layout.js explains them. The state's own look is the one new tops get.
-let state = layout.read(location.hash.slice(1)) || layout.read(START);
+let state = layout.read(location.hash.slice(1)) || layout.read(window.savedLayout ?? '') || layout.read(START);
 let selected = 0;                // a cell
 const history = [];
 let stage = null;
@@ -228,29 +229,34 @@ const splitSlots = () => new Set(state.tops.filter(t => TOPS[t.type].size !== 'f
 function printList() {
     const count = parts => {
         const lines = new Map();
-        for (const { text, colour } of parts) {
+        for (const part of parts) {
+            const { text, colour } = part;
             const key = `${text}/${colour}`;
-            lines.set(key, { text, colour, count: (lines.get(key)?.count || 0) + 1 });
+            lines.set(key, { ...part, count: (lines.get(key)?.count || 0) + 1 });
         }
         return [...lines.values()];
     };
     const order = Object.keys(TOPS);
     const tops = [...state.tops].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
     const size = `${traySize(state.cols)} × ${traySize(state.rows)} mm`, holes = state.ports.length;
-    const lines = [{ colour: state.base, count: 1, text: `Base, ${state.gaps.length ? `${layout.slotsOf(state).length} slots, ${size} overall` : size}, `
+    const lines = [{ colour: state.base, count: 1, file: 'base', text: `Base, ${state.gaps.length ? `${layout.slotsOf(state).length} slots, ${size} overall` : size}, `
         + `${holes || 'no'} cable ${holes === 1 ? 'opening' : 'openings'}` }];
-    if (splitSlots()) lines.push({ colour: state.base, text: 'Centre post', count: splitSlots() });
-    lines.push(...count(tops.map(t => ({ text: nameOf(t).replace(/^([^,]+)/, '$1 top') + (turnedBlank(t) ? ', logo turned' : '') + (t.look === 'minimal' ? ', plain' : ''), colour: t.colour }))));
-    lines.push(...count(tops.flatMap(extrasOf)));
+    if (splitSlots()) lines.push({ colour: state.base, text: 'Centre post', file: 'post', count: splitSlots() });
+    const prints = tops.map(printsOf);
+    lines.push(...count(prints.map(p => p[0])), ...count(prints.flatMap(p => p.slice(1))));
     return lines;
 }
 
 // Full and half tops take four screws, small ones two. Each goes into its own brass insert.
 function fixings() {
     const n = state.tops.reduce((sum, t) => sum + (TOPS[t.type].size === 'small' ? 2 : 4), 0), posts = splitSlots();
+    const held = state.tops.reduce((sum, t) => sum + ({ stick: 4, atom: 2 }[t.type] ?? 0), 0);
+    const toggles = state.tops.filter(t => styleOf(t) === 'toggle').length;
     if (!n) return '';
-    return (state.bevel ? `Print the tops with a ${state.bevel} mm bevel. ` : '') + `To buy for fixing the tops: ${n} M3 × 10 mm screws and ${n} M3 heat-set inserts`
-        + (posts ? `, plus ${posts * 2} M2.5 × 8 mm screws for the centre ${posts > 1 ? 'posts' : 'post'}.` : '.');
+    return (state.bevel ? `Print the tops with a ${state.bevel} mm bevel. ` : '') + `To buy for fixing the tops: ${n + held} M3 × 10 mm screws and ${n} M3 heat-set inserts`
+        + (posts ? `, plus ${posts * 2} M2.5 × 8 mm screws for the centre ${posts > 1 ? 'posts' : 'post'}.` : '.')
+        + (held ? ` ${held} of the M3 screws hold in the M5 gadgets, straight into the plastic.` : '')
+        + (toggles ? ` The toggle ${toggles > 1 ? 'switches need push-on lever covers' : 'switch needs a push-on lever cover'}.` : '');
 }
 
 const lookButtons = Object.entries(LOOKS).map(([look, name]) => {
@@ -401,6 +407,44 @@ $('recentre').onclick = () => stage?.recentre();
 $('copyLink').onclick = () => copy(location.href.split('#')[0] + '#' + layout.write(state), 'Link copied');
 $('copyList').onclick = () => copy(printList().map(l => `${l.count} × ${l.text}, ${COLOURS[l.colour].name.toLowerCase()}`).concat(fixings() || []).join('\n'), 'Print list copied');
 $('savePicture').onclick = () => stage ? stage.picture() : say('The picture needs the 3D view, which isn’t available here.');
+
+// ---------- Print files ----------
+const remember = {
+    get: () => { try { return localStorage.getItem('case-printer'); } catch { return null; } },
+    set: id => { try { localStorage.setItem('case-printer', id); } catch { /* it just asks again next time */ } },
+};
+$('printer').append(...Object.entries(PRINTERS).map(([id, p]) => new Option(p.name, id)));
+$('printer').value = Object.hasOwn(PRINTERS, remember.get() ?? '') ? remember.get() : 'p1';
+$('printer').onchange = () => remember.set($('printer').value);
+
+async function save(blob, filename) {
+    // On claude.ai, pages hand files over through the app instead of a link.
+    const downloads = await window.claude?.use?.('downloads');
+    if (downloads) return downloads.save({ filename, data: blob });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+$('printFiles').onclick = async () => {
+    const button = $('printFiles'), label = button.textContent, printer = PRINTERS[$('printer').value];
+    button.disabled = true;
+    button.textContent = 'Making the files…';
+    $('printNote').textContent = '';
+    try {
+        const { printFiles } = await import('./print.js');
+        const { blob, plates } = await printFiles(state, printList(), printer, fixings());
+        await save(blob, 'my-case.zip');
+        $('printNote').textContent = `${plates.length} ${plates.length > 1 ? 'plates' : 'plate'}: ${plates.map(p => p.name).join(', ')}. Unzip, then open each one in Bambu Studio.`;
+    } catch (error) {
+        console.error(error);
+        $('printNote').textContent = error.friendly ? error.message : 'The files couldn’t be made. Reload the page and try again.';
+    }
+    button.disabled = false;
+    button.textContent = label;
+};
 
 addEventListener('hashchange', () => {
     const next = layout.read(location.hash.slice(1));

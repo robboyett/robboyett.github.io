@@ -87,16 +87,23 @@ export const withStyle = ({ style, ...top }, next) => next === defaultStyle(top.
 export const boneOn = colour => colour === 'bone' ? 'ink' : 'bone';
 export const coralOn = colour => colour === 'coral' || colour === 'red' ? 'bone' : 'coral';
 
-// Small printed parts that go with a top.
 // The small blank comes in two versions, so its logo is upright in every quarter.
 export const turnedBlank = top => top.type === 'blank' && [0, 3].includes(top.cell % 4);
-export function extrasOf(top) {
-    const style = styleOf(top);
-    if (top.type === 'controls') return [{ text: 'Knob, 32 mm', colour: boneOn(top.colour) }];
-    if (top.type === 'dial') return [{ text: 'Knob, 24 mm', colour: boneOn(top.colour) }];
-    if (style === 'key') return [{ text: 'Keycap', colour: boneOn(top.colour) }];
-    if (style === 'toggle') return [{ text: 'Lever cover', colour: coralOn(top.colour) }];
-    return [];
+
+// What to print for a top: each part's name, colour and file in parts/.
+export function printsOf(top) {
+    const plain = top.look === 'minimal', style = styleOf(top), note = plain ? ', plain' : '', end = plain ? '.plain' : '';
+    const knob = d => ({ text: `Knob, ${d} mm${note}`, colour: boneOn(top.colour), file: `knob-${d}${end}` });
+    const parts = [{
+        text: nameOf(top).replace(/^([^,]+)/, '$1 top') + (turnedBlank(top) ? ', logo turned' : '') + note,
+        colour: top.colour,
+        file: top.type + (style ? `-${style}` : turnedBlank(top) ? '-turned' : '') + end,
+    }];
+    if (top.type === 'controls') parts.push(knob(32));
+    if (top.type === 'dial') parts.push(knob(24));
+    if (style === 'key') parts.push({ text: 'Keycap', colour: boneOn(top.colour), file: 'keycap' });
+    if (top.type === 'stick' || top.type === 'atom') parts.push({ text: `Keeper for the ${TOPS[top.type].title}`, colour: top.colour, file: `keeper-${top.type}` });
+    return parts;
 }
 
 export const traySize = n => n * PITCH - GAP;

@@ -71,6 +71,14 @@
                 <button type="button" id="savePicture">Save picture</button>
             </div>
         </section>
+
+        <section aria-labelledby="filesTitle">
+            <h2 id="filesTitle">Print files</h2>
+            <label class="printer" for="printer">Bambu Lab printer <select id="printer"></select></label>
+            <button type="button" class="main" id="printFiles">Download print files</button>
+            <p class="hint" id="printNote" role="status"></p>
+            <p class="hint">You get a 3MF file for each plate, one colour at a time, with walls and infill set. Pick your filament in Bambu Studio, then slice and print.</p>
+        </section>
     </aside>
 
     <p class="status" id="status" role="status"></p>

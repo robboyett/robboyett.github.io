@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { COLOURS, PITCH, TOPS, boneOn, coralOn, lit, styleOf, traySize, turnedBlank } from './kit.js';
-import { SIDES, has, outerSides, placeOf, regionAt, slotTops, slotsOf, snap } from './layout.js';
+import { SIDES, has, outerSides, regionAt, slotTops, slotsOf, snap } from './layout.js';
 import { LOGO } from './logo.js';
+import { bayCentre, outline } from './outline.js';
 
 // Everything inside `board` uses the printable kit's axes: mm, Z up, front towards -Y.
 const SEAT = 10, TALL = 26, UNDER = 22.5, GROOVE = TALL - 1.2, FEET = 3;
@@ -321,44 +322,9 @@ function knob(r, y) {
     return parts;
 }
 
-// Walks round the base's slots and returns its edges, drawn `inset` mm inside them.
-const WAYS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-function outline(state, inset, convex, concave) {
-    const { cols, rows } = state, steps = new Map();
-    for (const slot of slotsOf(state)) {
-        const [x, y] = placeOf(state, slot), at = [[x, y + 1], [x + 1, y + 1], [x + 1, y], [x, y]];
-        const open = outerSides(state, slot);
-        ['s', 'e', 'n', 'w'].forEach((side, way) => {
-            if (open.includes(side)) steps.set(at[way] + '/' + way, { from: at[way], to: at[(way + 1) % 4], way });
-        });
-    }
-    const loops = [], turn = (way, by) => WAYS[(way + by + 4) % 4];
-    while (steps.size) {
-        const corners = [], begin = [...steps][0][0];
-        let key = begin;
-        do {
-            const { to, way } = steps.get(key);
-            steps.delete(key);
-            const next = [1, 0, 3].map(by => (way + by) % 4).find(w => steps.has(to + '/' + w) || begin === to + '/' + w);
-            if (next !== way) {
-                const [ax, ay] = turn(way, 1), [bx, by] = turn(next, 1);
-                corners.push({ x: (to[0] - cols / 2) * PITCH + (ax + bx) * inset, y: (rows / 2 - to[1]) * PITCH + (ay + by) * inset, way, out: next === (way + 1) % 4 });
-            }
-            key = to + '/' + next;
-        } while (key !== begin);
-        const points = corners.flatMap(({ x, y, way, out }) => {
-            const r = out ? convex : concave, [dx, dy] = WAYS[way], [nx, ny] = turn(way, out ? 1 : -1);
-            const cx = x - dx * r + nx * r, cy = y - dy * r + ny * r, first = Math.atan2(-ny, -nx);
-            return Array.from({ length: 9 }, (_, i) => first + (out ? 1 : -1) * i * Math.PI / 16)
-                .map(a => new THREE.Vector2(cx + Math.cos(a) * r, cy + Math.sin(a) * r));
-        });
-        loops.push({ points, corners, area: Math.abs(THREE.ShapeUtils.area(points)) });
-    }
-    return loops.sort((a, b) => b.area - a.area);      // the outside first, then any hole in the middle
-}
-
 function trayGeometry(state) {
-    const outer = outline(state, .25, 6, 2), inner = outline(state, 4.05, 2.2, 5.8);
+    const loops = (...how) => outline(state, ...how).map(l => ({ points: l.points.map(([x, y]) => new THREE.Vector2(x, y)) }));
+    const outer = loops(.25, 6, 2), inner = loops(4.05, 2.2, 2.2);
     const parts = [
         slab(new THREE.Shape(outer[0].points), 0, 2.4, outer.slice(1).map(l => path(l.points))),
         slab(new THREE.Shape(outer[0].points), 2.4, SEAT, [path(inner[0].points)]),
@@ -395,10 +361,6 @@ const postGeometry = () => ({
     print: slab(roundedRect(26, 26, 4), 2.4, SEAT),
     brass: merge(corners(6).map(([x, y]) => slab(circle(2, x, y, THREE.Shape), SEAT - .1, SEAT + .05, [circle(1.2, x, y)], 8))),
 });
-
-function bayCentre(i, { cols, rows }) {
-    return { x: (i % cols - (cols - 1) / 2) * PITCH, y: ((rows - 1) / 2 - Math.floor(i / cols)) * PITCH };
-}
 
 // The middle of a region, and how far its block is turned so its screws meet the base and post.
 function spot({ cell, size }, state) {
