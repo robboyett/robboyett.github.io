@@ -1,11 +1,12 @@
-import { TOPS, STYLES, COLOURS, LOOKS, MAX, extrasOf, iconOf, nameOf, startColour, styleOf, traySize, withStyle } from './kit.js';
+import { TOPS, STYLES, COLOURS, LOOKS, MAX, extrasOf, iconOf, nameOf, startColour, styleOf, traySize, turnedBlank, withLook, withStyle } from './kit.js';
 import * as layout from './layout.js';
 
 const $ = id => document.getElementById(id);
 const START = '2x2/bone/fan.green/leds.coral/screen.yellow.0+dial.cream.2+button.green.3/controls.yellow';
 
 // ---------- State ----------
-// { cols, rows, base, tops: [{ type, colour, cell }] }. layout.js explains cells.
+// { cols, rows, gaps, ports, base, look, bevel, tops: [{ type, colour, cell, look, style }] }.
+// layout.js explains them. The state's own look is the one new tops get.
 let state = layout.read(location.hash.slice(1)) || layout.read(START);
 let selected = 0;                // a cell
 const history = [];
@@ -23,7 +24,8 @@ function change(next, message) {
     render();
 }
 function keepSelection() {
-    selected = layout.regionAt(state, Math.min(selected, state.cols * state.rows * 4 - 1)).cell;
+    if (!layout.has(state, selected >> 2)) selected = layout.slotsOf(state)[0] * 4;
+    selected = layout.regionAt(state, selected).cell;
 }
 
 const names = tops => tops.map(t => TOPS[t.type].name).join(' and ');
@@ -54,15 +56,14 @@ function add(type) {
     else actions.place(type, cell);
 }
 
-function resize(cols, rows) {
-    const { state: next, lost } = layout.resize(state, cols, rows);
+function setShape({ state: next, lost }) {
     change(next, lost ? `${lost} ${lost > 1 ? 'tops' : 'top'} no longer fit. Undo brings ${lost > 1 ? 'them' : 'it'} back.` : '');
 }
 
 // Tops still in their starting colour take the new look's; colours people chose stay.
+const mixed = () => state.tops.some(t => t.look !== state.tops[0].look);
 function setLook(look) {
-    change({ ...state, look, tops: state.tops.map(t =>
-        t.colour === startColour(t.type, state.look) ? { ...t, colour: startColour(t.type, look) } : t) });
+    change({ ...state, look, tops: state.tops.map(t => withLook(t, look)) });
 }
 
 // ---------- Panel ----------
@@ -105,7 +106,7 @@ function renderPlan() {
     plan.replaceChildren(...Array.from({ length: state.cols * state.rows }, (_, slot) => {
         const el = document.createElement('div');
         el.className = 'slot';
-        el.append(...regions(slot).map(planButton));
+        if (layout.has(state, slot)) el.append(...regions(slot).map(planButton));
         return el;
     }));
     if (hadFocus) focusSelected();
@@ -137,6 +138,7 @@ function planButton(region) {
         const y = Math.floor(slot / state.cols) * 2 + (cell % 4 >> 1) + way[1] * h;
         if (x < 0 || y < 0 || x >= state.cols * 2 || y >= state.rows * 2) return;
         const to = ((y >> 1) * state.cols + (x >> 1)) * 4 + (y & 1) * 2 + (x & 1);
+        if (!layout.has(state, to >> 2)) return;
         if (e.shiftKey && top) actions.move(cell, to); else actions.select(to);
     };
     return b;
@@ -151,10 +153,14 @@ function renderSelected() {
     const edit = make => change({ ...state, tops: state.tops.map(t => t.cell === selected ? make(t) : t) });
     const styles = STYLES[top.type];
     if (!el.querySelector('.swatches') || !!el.querySelector('.styles') !== !!styles) {
-        el.innerHTML = `<p></p>${styles ? '<div class="styles" role="group" aria-label="Style"></div>' : ''}<div class="swatches"></div><button type="button" class="remove">Remove top</button>`;
+        el.innerHTML = `<p></p><div class="looks" role="group" aria-label="Look of this top">${Object.entries(LOOKS).map(([id, name]) => `<button type="button" data-look="${id}">${name}</button>`).join('')}</div>${styles ? '<div class="styles" role="group" aria-label="Style"></div>' : ''}<div class="swatches"></div><button type="button" class="remove">Remove top</button>`;
         el.querySelector('.remove').onclick = () => { actions.remove(selected); focusSelected(); };
     }
-    el.querySelector('p').textContent = `${TOPS[top.type].name} top`;
+    el.querySelector('p').textContent = `${TOPS[top.type].title ?? TOPS[top.type].name} top`;
+    el.querySelectorAll('[data-look]').forEach(b => {
+        b.setAttribute('aria-pressed', b.dataset.look === top.look);
+        b.onclick = () => edit(t => withLook(t, b.dataset.look));
+    });
     swatches(el.querySelector('.swatches'), top.colour, 'Top colour', colour => edit(t => ({ ...t, colour })));
     if (styles) renderStyles(el.querySelector('.styles'), top, style => edit(t => withStyle(t, style)));
 }
@@ -173,6 +179,49 @@ function renderStyles(el, top, pick) {
     if (focused) el.querySelector(`[data-style="${focused}"]`).focus();
 }
 
+// The base from above: slots to take away, spaces to add one, and tabs for cable openings.
+const SIDE_NAMES = { n: 'back', e: 'right', s: 'front', w: 'left' };
+function renderShape() {
+    const el = $('shape'), focused = el.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+    const around = n => n < MAX ? [-1, n] : [0, n - 1];          // a ring of spaces, while there's room to grow
+    const [x0, x1] = around(state.cols), [y0, y1] = around(state.rows);
+    el.style.gridTemplateColumns = `repeat(${x1 - x0 + 1}, var(--bay))`;
+    el.style.setProperty('--tray', COLOURS[state.base].hex);
+    el.style.setProperty('--on', iconColour(state.base));
+    const button = (className, key, label, press) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = className;
+        b.dataset.key = key;
+        b.setAttribute('aria-label', label);
+        b.onclick = press;
+        return b;
+    };
+    const cells = [];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const slot = y * state.cols + x, real = x >= 0 && y >= 0 && x < state.cols && y < state.rows && layout.has(state, slot);
+        if (!real) {
+            if (!layout.canAdd(state, x, y)) { cells.push(document.createElement('span')); continue; }
+            const add = button('add', `add${x},${y}`, `Add a slot at column ${x + 1}, row ${y + 1}`, () => setShape(layout.addSlot(state, x, y)));
+            add.textContent = '+';
+            cells.push(add);
+            continue;
+        }
+        const bay = document.createElement('div'), take = button('take', `take${slot}`, `Take away slot ${slot + 1}`, () => setShape(layout.removeSlot(state, slot)));
+        bay.className = 'bay';
+        take.textContent = '−';
+        take.disabled = !layout.canRemove(state, slot);
+        bay.append(take, ...layout.outerSides(state, slot).map(side => {
+            const port = button(`port ${side}`, slot + side, `Cable opening, ${SIDE_NAMES[side]} of slot ${slot + 1}`, () => change(layout.togglePort(state, slot + side)));
+            port.setAttribute('aria-pressed', state.ports.includes(slot + side));
+            return port;
+        }));
+        cells.push(bay);
+    }
+    el.replaceChildren(...cells);
+    if (focused) (el.querySelector(`[data-key="${focused}"]:not(:disabled)`) ?? el.querySelector('button:not(:disabled)')).focus();
+}
+
 // Slots with smaller tops need a printed post in the middle to screw them to.
 const splitSlots = () => new Set(state.tops.filter(t => TOPS[t.type].size !== 'full').map(t => t.cell >> 2)).size;
 
@@ -187,9 +236,11 @@ function printList() {
     };
     const order = Object.keys(TOPS);
     const tops = [...state.tops].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
-    const lines = [{ colour: state.base, text: `Base, ${traySize(state.cols)} × ${traySize(state.rows)} mm`, count: 1 }];
+    const size = `${traySize(state.cols)} × ${traySize(state.rows)} mm`, holes = state.ports.length;
+    const lines = [{ colour: state.base, count: 1, text: `Base, ${state.gaps.length ? `${layout.slotsOf(state).length} slots, ${size} overall` : size}, `
+        + `${holes || 'no'} cable ${holes === 1 ? 'opening' : 'openings'}` }];
     if (splitSlots()) lines.push({ colour: state.base, text: 'Centre post', count: splitSlots() });
-    lines.push(...count(tops.map(t => ({ text: nameOf(t).replace(/^([^,]+)/, '$1 top') + (state.look === 'minimal' ? ', plain' : ''), colour: t.colour }))));
+    lines.push(...count(tops.map(t => ({ text: nameOf(t).replace(/^([^,]+)/, '$1 top') + (turnedBlank(t) ? ', logo turned' : '') + (t.look === 'minimal' ? ', plain' : ''), colour: t.colour }))));
     lines.push(...count(tops.flatMap(extrasOf)));
     return lines;
 }
@@ -198,7 +249,7 @@ function printList() {
 function fixings() {
     const n = state.tops.reduce((sum, t) => sum + (TOPS[t.type].size === 'small' ? 2 : 4), 0), posts = splitSlots();
     if (!n) return '';
-    return `To buy for fixing the tops: ${n} M3 × 10 mm screws and ${n} M3 heat-set inserts`
+    return (state.bevel ? `Print the tops with a ${state.bevel} mm bevel. ` : '') + `To buy for fixing the tops: ${n} M3 × 10 mm screws and ${n} M3 heat-set inserts`
         + (posts ? `, plus ${posts * 2} M2.5 × 8 mm screws for the centre ${posts > 1 ? 'posts' : 'post'}.` : '.');
 }
 
@@ -219,17 +270,14 @@ function paint(el, type) {
 }
 
 function render() {
-    lookButtons.forEach(({ look, b }) => b.setAttribute('aria-pressed', look === state.look));
+    lookButtons.forEach(({ look, b }) => b.setAttribute('aria-pressed', state.tops.length ? state.tops.every(t => t.look === look) : look === state.look));
     Object.entries(tiles).forEach(([type, el]) => paint(el, type));
     renderPlan();
     renderSelected();
     swatches($('baseSwatches'), state.base, 'Base colour', base => change({ ...state, base }));
-    document.querySelectorAll('.stepper').forEach(el => {
-        const n = state[el.dataset.axis];
-        el.querySelector('output').textContent = n;
-        el.querySelector('[data-by="-1"]').disabled = n <= 1;
-        el.querySelector('[data-by="1"]').disabled = n >= MAX;
-    });
+    renderShape();
+    $('bevel').value = state.bevel;
+    $('bevelSize').textContent = state.bevel ? `${state.bevel} mm` : 'None';
     $('printList').replaceChildren(...printList().map(({ colour, text, count }) => {
         const li = document.createElement('li');
         li.innerHTML = `<i style="--c:${COLOURS[colour].hex}"></i><span>${text}, ${COLOURS[colour].name.toLowerCase()}</span><b>× ${count}</b>`;
@@ -262,7 +310,7 @@ document.body.append(ghost);
 for (const [type, top] of Object.entries(TOPS)) {
     const tile = document.createElement('button');
     tile.type = 'button';
-    tile.className = 'tile';
+    tile.className = `tile ${top.size}`;
     tiles[type] = tile;
     tile.innerHTML = `${top.icon}<span>${top.name}</span>`;
     $(top.size === 'full' ? 'fullTiles' : 'mixedTiles').append(tile);
@@ -305,12 +353,20 @@ for (const [type, top] of Object.entries(TOPS)) {
 }
 
 // ---------- Buttons ----------
-document.querySelectorAll('.stepper button').forEach(b => b.addEventListener('click', () => {
-    const axis = b.closest('.stepper').dataset.axis;
-    const size = { cols: state.cols, rows: state.rows };
-    size[axis] += +b.dataset.by;
-    resize(size.cols, size.rows);
-}));
+// Dragging the slider updates the view as it goes, and counts as one step to undo.
+let unbevelled = null;
+$('bevel').oninput = e => {
+    unbevelled ??= state;
+    state = { ...state, bevel: +e.target.value };
+    render();
+};
+$('bevel').onchange = () => {
+    if (!unbevelled) return;
+    const next = state;
+    state = unbevelled;
+    unbevelled = null;
+    change(next);
+};
 
 function undo() {
     if (!history.length) return;
@@ -327,15 +383,15 @@ addEventListener('keydown', e => {
 $('shuffle').onclick = () => {
     const pick = list => list[Math.floor(Math.random() * list.length)];
     // Minimal keeps to black and bone, with one top picked out in a colour.
-    const calm = state.look === 'minimal';
+    const mix = mixed(), calm = !mix && state.look === 'minimal';
     const base = pick(calm ? ['bone', 'ink'] : Object.keys(COLOURS));
     const colours = calm ? ['ink', 'ink', 'bone'] : Object.keys(COLOURS).filter(c => c !== base);
     const sized = size => Object.keys(TOPS).filter(t => TOPS[t].size === size);
     const mixes = [['full'], ['full'], ['half', , 'small', 'small'], ['small', 'small', 'half'], ['small', 'small', 'small', 'small']];
     const tops = [];
-    for (let slot = 0; slot < state.cols * state.rows; slot++)
+    for (const slot of layout.slotsOf(state))
         pick(mixes).forEach((size, q) => {
-            const top = { type: pick(sized(size)), colour: pick(colours), cell: slot * 4 + q };
+            const top = { type: pick(sized(size)), colour: pick(colours), cell: slot * 4 + q, look: mix ? pick(Object.keys(LOOKS)) : state.look };
             tops.push(STYLES[top.type] ? withStyle(top, pick(Object.keys(STYLES[top.type]))) : top);
         });
     if (calm) pick(tops).colour = pick(['coral', 'yellow', 'blue', 'green', 'red']);

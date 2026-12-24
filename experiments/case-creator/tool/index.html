@@ -32,12 +32,18 @@
         </header>
 
         <section aria-labelledby="topsTitle">
-            <div class="looks" id="looks" role="group" aria-label="Look"></div>
+            <h2 id="looksTitle">Look of every top</h2>
+            <div class="looks" id="looks" role="group" aria-labelledby="looksTitle"></div>
+            <div class="slider">
+                <label for="bevel">Top edge bevel</label>
+                <output id="bevelSize" for="bevel"></output>
+                <input type="range" id="bevel" min="0" max="2" step="0.1">
+            </div>
             <h2 id="topsTitle">Tops</h2>
             <div class="tiles full" id="fullTiles"></div>
             <p class="hint">Drag a top onto the base, or click to add it. These fill a slot.</p>
             <div class="tiles mixed" id="mixedTiles"></div>
-            <p class="hint">Mix these: four small tops fill a slot, or a screen and two small ones.</p>
+            <p class="hint">Mix these: four small tops fill a slot, or half ones like the screen with two small ones.</p>
         </section>
 
         <section aria-labelledby="layoutTitle">
@@ -50,10 +56,8 @@
 
         <section aria-labelledby="baseTitle">
             <h2 id="baseTitle">Base</h2>
-            <div class="steppers">
-                <div class="stepper" data-axis="cols"><span>Columns</span><button type="button" data-by="-1" aria-label="Fewer columns">−</button><output></output><button type="button" data-by="1" aria-label="More columns">+</button></div>
-                <div class="stepper" data-axis="rows"><span>Rows</span><button type="button" data-by="-1" aria-label="Fewer rows">−</button><output></output><button type="button" data-by="1" aria-label="More rows">+</button></div>
-            </div>
+            <div class="shape" id="shape"></div>
+            <p class="hint">Press + to add a slot and − to take one away. The tabs on the outside edges open a hole for cables.</p>
             <div class="swatches" id="baseSwatches"></div>
         </section>
 
